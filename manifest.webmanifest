@@ -1,0 +1,16 @@
+{
+  "name": "Education Companion",
+  "short_name": "Education",
+  "description": "Phone-first study tutor, degree task tracker, timeline, and searchable library.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F1E8",
+  "theme_color": "#1B5446",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "education-companion",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Open-source phone-first study companion PWA with a course-grounded tutor, degree task tracker, timeline, and searchable study library.",
+  "scripts": {
+    "demo": "node server.mjs",
+    "start": "node server.mjs",
+    "setup": "node setup.mjs"
+  },
+  "license": "MIT"
+}

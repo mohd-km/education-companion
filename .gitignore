@@ -1,0 +1,7 @@
+.env
+node_modules/
+data/private/
+*.log
+.DS_Store
+
+desktop.ini

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="description" content="Study tutor, degree tasks, timeline, and searchable course library.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Education">
+  <title>Education Companion</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <a class="brand" href="#tutor" aria-label="Education Companion home">
+          <img class="brand-logo" src="icon.svg" alt="" width="34" height="34">
+          <span class="brand-name" id="brand-title">Education</span>
+        </a>
+
+        <div class="header-actions">
+          <button type="button" class="icon-action-btn" id="collapse-all" aria-label="Collapse all open sections" hidden>
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10l4-4 4 4"/>
+            </svg>
+          </button>
+          <button type="button" id="refresh-btn" class="icon-action-btn" aria-label="Refresh study data">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 9.5A7.5 7.5 0 0 1 19 9.5M19 5.5v4h-4"/>
+              <path d="M19 14.5A7.5 7.5 0 0 1 5 14.5M5 18.5v-4h4"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-action-btn" id="offline-save" aria-label="Save study copy offline">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+            </svg>
+          </button>
+          <button type="button" id="notifications-btn" class="icon-action-btn" aria-label="Notifications">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="notifications-badge" class="badge-count" hidden></span>
+          </button>
+        </div>
+      </div>
+      <p id="refresh-status" class="refresh-feedback" role="status"></p>
+    </header>
+
+    <nav class="tab-nav" aria-label="Primary sections">
+      <div class="tab-nav-inner" role="tablist" aria-label="Study sections">
+        <button type="button" id="tab-tutor" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-tutor" data-tab="tutor">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Tutor</span>
+        </button>
+
+        <button type="button" id="tab-tasks" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-tasks" data-tab="tasks">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span>Tasks</span>
+        </button>
+
+        <button type="button" id="tab-library" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-library" data-tab="library">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>Library</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="main-content" class="app-main" tabindex="-1">
+      <!-- TUTOR PANEL -->
+      <section id="panel-tutor" class="tab-panel tab-panel--tutor" role="tabpanel" aria-labelledby="tab-tutor">
+        <div class="tutor-layout">
+          <div class="tutor-toolbar" id="tutor-toolbar" hidden>
+            <h1 class="section-title section-title--compact">Tutor</h1>
+            <div class="tutor-toolbar-actions">
+              <a class="tutor-history-link" href="#library/tutor">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M12 7v5l3 2"/>
+                </svg>
+                <span>View past doubts</span>
+              </a>
+              <button type="button" id="tutor-clear-btn" class="btn btn--ghost btn--compact">New chat</button>
+            </div>
+          </div>
+
+          <div id="tutor-empty" class="tutor-empty">
+            <div class="welcome-card" id="tutor-welcome">
+              <div class="welcome-header">
+                <img class="welcome-logo" src="icon.svg" alt="" width="44" height="44">
+                <a class="tutor-history-link" href="#library/tutor">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M12 7v5l3 2"/>
+                  </svg>
+                  <span>View past doubts</span>
+                </a>
+              </div>
+              <h1 class="welcome-title">Ask your study tutor</h1>
+              <p class="welcome-program" id="program-badge"></p>
+
+              <form id="tutor-form" class="composer" novalidate>
+                <div class="composer-box">
+                  <input type="file" id="tutor-file" hidden>
+                  <div id="tutor-attachment" class="composer-attachment" hidden>
+                    <span id="tutor-attachment-name"></span>
+                    <button type="button" id="tutor-remove-file" class="btn btn--ghost composer-remove">Remove</button>
+                  </div>
+                  <label for="tutor-input" class="sr-only">Ask a question about your course</label>
+                  <textarea
+                    id="tutor-input"
+                    class="composer-input"
+                    rows="3"
+                    placeholder="Ask about a topic, assignment, exam date, or attach a study page..."
+                    autocomplete="off"
+                    enterkeyhint="send"
+                  ></textarea>
+                  <div class="composer-footer">
+                    <div class="composer-attachments">
+                      <button type="button" id="tutor-attach-btn" class="btn btn--ghost composer-attach" aria-label="Add attachment" aria-expanded="false">
+                        <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                          <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                      </button>
+                      <div id="tutor-attach-choices" class="composer-choices" hidden>
+                        <button type="button" class="btn btn--ghost" data-attachment-kind="photo">Add photo</button>
+                        <button type="button" class="btn btn--ghost" data-attachment-kind="pdf">Add file</button>
+                      </div>
+                      <label class="simple-toggle" title="Include a plain-language recap with every answer">
+                        <input type="checkbox" id="simple-recap-toggle" checked>
+                        <span>Plain recap</span>
+                      </label>
+                    </div>
+                    <button type="submit" id="tutor-send-btn" class="btn btn--primary composer-send" disabled>
+                      <span>Ask</span>
+                      <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 3 10 14m11-11-7 18-4-7-7-4 18-7Z"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <section class="suggested-section" aria-labelledby="suggested-heading">
+              <h2 id="suggested-heading" class="suggested-heading">Suggested questions</h2>
+              <ul id="suggested-list" class="suggested-list"></ul>
+            </section>
+          </div>
+
+          <div id="tutor-messages" class="chat-log" role="log" aria-live="polite" hidden></div>
+          <div id="tutor-dock" class="tutor-dock" hidden></div>
+        </div>
+      </section>
+
+      <!-- TASKS PANEL -->
+      <section id="panel-tasks" class="tab-panel" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Tasks</h1>
+            <p class="section-subtitle">Track credits, assignments, practicals, and exams.</p>
+          </div>
+        </div>
+        <div id="tasks-progress" class="progress-card"></div>
+        <div id="tasks-content" class="panel-body" aria-live="polite"></div>
+        <button type="button" class="timeline-launch" id="timeline-open">
+          <span>Timeline</span>
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m8 5 5 5-5 5"/>
+          </svg>
+        </button>
+      </section>
+
+      <!-- LIBRARY PANEL -->
+      <section id="panel-library" class="tab-panel" role="tabpanel" aria-labelledby="tab-library" hidden>
+        <div class="section-header">
+          <div>
+            <div class="library-heading">
+              <h1 class="section-title">Library</h1>
+              <span class="update-tag" id="library-updated"></span>
+            </div>
+            <p class="section-subtitle">Course notes, past papers, schedules, and saved doubts.</p>
+          </div>
+        </div>
+
+        <label class="sr-only" for="library-search">Search Library</label>
+        <input id="library-search" class="library-search" type="search" placeholder="Search notes, courses, or saved doubts..." autocomplete="off">
+
+        <details id="library-tutor" class="study-card library-tutor">
+          <summary class="study-card-heading">
+            <span class="study-card-title">Tutor (Saved past doubts)</span>
+            <span class="study-card-count" id="saved-doubts-count"></span>
+          </summary>
+          <div class="study-card-content">
+            <p id="library-tutor-empty" class="study-empty" hidden>No saved doubts yet. Save any Tutor answer to revisit it here.</p>
+            <ul id="library-tutor-list" class="library-tutor-list"></ul>
+          </div>
+        </details>
+
+        <div id="library-content" class="panel-body" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- NOTIFICATIONS DIALOG -->
+  <div id="notifications-backdrop" class="dialog-backdrop" hidden>
+    <div id="notifications-dialog" class="dialog-sheet" role="dialog" aria-modal="true" aria-labelledby="notifications-title">
+      <div class="dialog-header">
+        <div>
+          <h2 id="notifications-title" class="dialog-title">Notifications</h2>
+          <p class="dialog-subtitle">Upcoming deadlines, exam updates, and registration reminders.</p>
+        </div>
+        <button type="button" id="notifications-close-btn" class="icon-close-btn" aria-label="Close notifications">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div id="notifications-content" class="dialog-body"></div>
+    </div>
+  </div>
+
+  <!-- OFFLINE SAVE DIALOG -->
+  <dialog class="action-dialog" id="offline-dialog" aria-labelledby="offline-title">
+    <h2 id="offline-title">Save study copy offline</h2>
+    <p id="offline-description">Store your Tasks, Library index, Timeline, and saved Tutor notes locally in this browser for seven days.</p>
+    <p id="offline-status" class="offline-status" role="status"></p>
+    <div class="action-dialog-buttons">
+      <button type="button" class="btn btn--secondary btn--compact" id="offline-dismiss">Close</button>
+      <button type="button" class="btn btn--primary btn--compact" id="offline-confirm">Save offline</button>
+    </div>
+  </dialog>
+
+  <!-- COLLAPSE DIALOG -->
+  <dialog class="action-dialog" id="collapse-dialog" aria-labelledby="collapse-title">
+    <h2 id="collapse-title">Close open sections?</h2>
+    <p>This collapses expanded cards on this tab so you can scan from the top.</p>
+    <form method="dialog" class="action-dialog-buttons">
+      <button class="btn btn--secondary btn--compact" value="cancel">Cancel</button>
+      <button class="btn btn--primary btn--compact" value="confirm">Close sections</button>
+    </form>
+  </dialog>
+
+  <!-- TIMELINE DIALOG -->
+  <dialog id="timeline-dialog" class="timeline-dialog" aria-labelledby="timeline-title">
+    <header class="timeline-dialog-header">
+      <h2 id="timeline-title">Degree Timeline</h2>
+      <button type="button" class="btn btn--secondary btn--compact" id="timeline-close">Close</button>
+    </header>
+    <div id="timeline-content" class="timeline-dialog-body"></div>
+  </dialog>
+
+  <!-- ANSWER & NOTE READER DIALOG -->
+  <dialog id="answer-reader" class="answer-reader" aria-labelledby="answer-reader-question">
+    <header class="answer-reader-bar">
+      <button type="button" class="btn btn--ghost btn--compact" id="answer-reader-close">Close</button>
+      <div class="answer-actions">
+        <button type="button" class="btn btn--secondary btn--compact" id="answer-reader-save">Save to Library</button>
+      </div>
+    </header>
+    <div class="answer-reader-scroll">
+      <article class="answer-reader-content">
+        <h2 id="answer-reader-question"></h2>
+        <div id="answer-reader-meta" class="answer-meta"></div>
+        <div id="answer-reader-body" class="answer-copy"></div>
+      </article>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
