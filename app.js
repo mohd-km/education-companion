@@ -6,16 +6,19 @@ const STORAGE_OFFLINE = 'edu-companion-offline-v1';
 const STORAGE_DAILY_ENABLED = 'edu-companion-daily-enabled-v1';
 const STORAGE_READ_LESSONS = 'edu-companion-read-lessons-v1';
 const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
+const STORAGE_LANG = 'edu-companion-lang-v1';
 
 const isStaticShowcase = window.parent !== window || location.hostname.endsWith('mohammed-km.in');
 
 const state = {
   tab: 'tutor',
+  lang: 'ml',
   messages: [],
   attachedFile: null,
   doneTasks: new Set(),
   savedDoubts: [],
   dailyEnabled: false,
+  dailyLessons: [],
   readLessons: new Set(),
   clearedNotifs: new Set(),
   readerItem: null,
@@ -38,11 +41,47 @@ function formatShortDate(iso) {
   }
 }
 
-function getDailyLessons() {
-  return (COURSE_DATA.dailyLessons || []).map(l => ({
+function normalizeLessons(list) {
+  return (list || []).map((l, idx) => ({
     ...l,
-    date: isoForOffset(l.dayOffset || 0)
+    dayOffset: typeof l.dayOffset === 'number' ? l.dayOffset : -idx,
+    date: l.date || isoForOffset(typeof l.dayOffset === 'number' ? l.dayOffset : -idx)
   }));
+}
+
+async function loadDailyLessonsDatabase() {
+  if (!isStaticShowcase) {
+    try {
+      const res = await fetch('/api/lessons');
+      if (res.ok) {
+        const payload = await res.json();
+        if (typeof payload.enabled === 'boolean') state.dailyEnabled = payload.enabled;
+        if (Array.isArray(payload.lessons) && payload.lessons.length) {
+          state.dailyLessons = normalizeLessons(payload.lessons);
+          return;
+        }
+      }
+    } catch {}
+  }
+  try {
+    const raw = await fetch('./data/daily-lessons.json');
+    if (raw.ok) {
+      const parsed = await raw.json();
+      if (Array.isArray(parsed.lessons) && parsed.lessons.length) {
+        state.dailyLessons = normalizeLessons(parsed.lessons);
+        return;
+      }
+    }
+  } catch {}
+  state.dailyLessons = [];
+}
+
+function getDailyLessons() {
+  return state.dailyLessons;
+}
+
+function activeLanguageMeta() {
+  return (COURSE_DATA.supportedLanguages || []).find(l => l.id === state.lang) || { id: 'ml', short: 'Malayalam' };
 }
 
 function loadState() {
@@ -68,6 +107,10 @@ function loadState() {
     state.dailyEnabled = localStorage.getItem(STORAGE_DAILY_ENABLED) === 'true';
   } catch {}
   try {
+    const savedLang = localStorage.getItem(STORAGE_LANG);
+    if (savedLang && ['ml', 'es', 'en'].includes(savedLang)) state.lang = savedLang;
+  } catch {}
+  try {
     const read = JSON.parse(localStorage.getItem(STORAGE_READ_LESSONS) || '[]');
     if (Array.isArray(read)) state.readLessons = new Set(read.map(String));
   } catch {}
@@ -77,25 +120,12 @@ function loadState() {
   } catch {}
 }
 
-function persistTasks() {
-  try { localStorage.setItem(STORAGE_TASKS, JSON.stringify([...state.doneTasks])); } catch {}
-}
-
-function persistDoubts() {
-  try { localStorage.setItem(STORAGE_DOUBTS, JSON.stringify(state.savedDoubts)); } catch {}
-}
-
-function persistDailyEnabled() {
-  try { localStorage.setItem(STORAGE_DAILY_ENABLED, state.dailyEnabled ? 'true' : 'false'); } catch {}
-}
-
-function persistReadLessons() {
-  try { localStorage.setItem(STORAGE_READ_LESSONS, JSON.stringify([...state.readLessons].slice(-60))); } catch {}
-}
-
-function persistClearedNotifs() {
-  try { localStorage.setItem(STORAGE_CLEARED_NOTIFS, JSON.stringify([...state.clearedNotifs])); } catch {}
-}
+function persistTasks() { try { localStorage.setItem(STORAGE_TASKS, JSON.stringify([...state.doneTasks])); } catch {} }
+function persistDoubts() { try { localStorage.setItem(STORAGE_DOUBTS, JSON.stringify(state.savedDoubts)); } catch {} }
+function persistDailyEnabled() { try { localStorage.setItem(STORAGE_DAILY_ENABLED, state.dailyEnabled ? 'true' : 'false'); } catch {} }
+function persistLang() { try { localStorage.setItem(STORAGE_LANG, state.lang); } catch {} }
+function persistReadLessons() { try { localStorage.setItem(STORAGE_READ_LESSONS, JSON.stringify([...state.readLessons].slice(-60))); } catch {} }
+function persistClearedNotifs() { try { localStorage.setItem(STORAGE_CLEARED_NOTIFS, JSON.stringify([...state.clearedNotifs])); } catch {} }
 
 function el(id) { return document.getElementById(id); }
 
@@ -104,8 +134,9 @@ function escapeHtml(str) {
 }
 
 function renderParagraphs(paragraphs) {
-  return (paragraphs || []).map(p => {
-    const trimmed = String(p || '').trim();
+  const list = Array.isArray(paragraphs) ? paragraphs : String(paragraphs || '').split(/\n\n+/);
+  return list.filter(Boolean).map(p => {
+    const trimmed = String(p).trim();
     if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
       const code = trimmed.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '');
       return `<pre class="diagram-box">${escapeHtml(code)}</pre>`;
@@ -114,12 +145,26 @@ function renderParagraphs(paragraphs) {
   }).join('');
 }
 
+function translationBlock(translations) {
+  if (state.lang === 'en' || !translations) return '';
+  const text = translations[state.lang];
+  if (!text) return '';
+  const meta = activeLanguageMeta();
+  return `
+    <div class="bilingual-block" lang="${escapeHtml(state.lang)}">
+      <div class="lang-kicker">${escapeHtml(meta.short)}</div>
+      ${renderParagraphs(text)}
+    </div>`;
+}
+
 function stopSpeech() {
   try { window.speechSynthesis?.cancel(); } catch {}
   state.speakingIdx = null;
   document.querySelectorAll('[data-listen-idx]').forEach(btn => { btn.textContent = 'Listen'; });
   const readerListen = el('answer-reader-listen');
   if (readerListen) readerListen.textContent = 'Listen';
+  const dailyListen = el('daily-lesson-listen');
+  if (dailyListen) dailyListen.textContent = 'Listen';
 }
 
 function speakText(text, triggerEl, idx = 'reader') {
@@ -134,7 +179,7 @@ function speakText(text, triggerEl, idx = 'reader') {
   const clean = String(text || '').replace(/```[\s\S]*?```/g, ' ').replace(/\s+/g, ' ').trim();
   if (!clean) return;
   const utter = new SpeechSynthesisUtterance(clean);
-  utter.rate = 0.94;
+  utter.rate = 0.92;
   utter.onend = () => stopSpeech();
   utter.onerror = () => stopSpeech();
   state.speakingIdx = idx;
@@ -183,7 +228,7 @@ function matchLocalAnswer(question, attachmentName) {
     if (attachmentName) {
       answer.unshift(`Attached file noted: ${attachmentName}. In local server mode with an API key, the tutor reads your uploaded photo or PDF directly alongside your notes.`);
     }
-    return { title: best.title, source: best.source, answer, plainRecap: best.plainRecap };
+    return { title: best.title, source: best.source, answer, translations: best.translations || {} };
   }
   return {
     title: 'Course Study Guidance',
@@ -191,10 +236,13 @@ function matchLocalAnswer(question, attachmentName) {
     answer: [
       attachmentName
         ? `Attached "${attachmentName}". In local server mode with a Gemini or OpenAI key, Education Companion reads uploaded study pages and answers directly from them.`
-        : 'I searched the sample degree notes and timeline for your question.',
+        : 'I searched your study notes and timeline for your question.',
       'Try asking about correlation vs. causation, exam registration dates, opportunity cost, or spaced repetition. Drop your own Markdown notes into data/notes/ when self-hosting.'
     ],
-    plainRecap: 'In demo mode, try any suggested question or ask about Statistics, Microeconomics, Cognitive Psychology, or registration windows.'
+    translations: {
+      ml: 'സാമ്പിൾ പഠന കുറിപ്പുകളിൽ നിന്ന് ഉത്തരം കണ്ടെത്തി. Statistics, Microeconomics, അല്ലെങ്കിൽ പരീക്ഷാ തീയതികളെക്കുറിച്ച് ചോദിച്ചു നോക്കൂ.',
+      es: 'Busqué tu duda en las notas de estudio. Prueba preguntar sobre estadística, economía o las fechas de registro de exámenes.'
+    }
   };
 }
 
@@ -218,9 +266,9 @@ async function askTutor(question) {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: userText, attachmentName: attachedName })
+      body: JSON.stringify({ question: userText, attachmentName: attachedName, lang: activeLanguageMeta().short })
     });
-    if (res.ok) reply = await res.json();
+    if (res.ok && res.status !== 204) reply = await res.json();
   } catch {}
 
   if (!reply || !Array.isArray(reply.answer)) {
@@ -232,6 +280,7 @@ async function askTutor(question) {
     question: userText,
     source: reply.source || 'Course Library',
     answer: reply.answer,
+    translations: reply.translations || {},
     plainRecap: reply.plainRecap || ''
   });
   renderTutor();
@@ -264,25 +313,26 @@ function saveDoubtItem(item) {
     savedAt: stamp,
     source: item.source,
     answer: item.answer,
-    plainRecap: item.plainRecap || ''
+    translations: item.translations || {}
   });
   persistDoubts();
   renderLibrary(el('library-search').value);
 }
 
-function openReader({ title, meta, paragraphs, plainRecap, savableMsg, askPrompt }) {
+function openReader({ title, meta, paragraphs, translations, savableMsg, askPrompt }) {
   stopSpeech();
   state.readerItem = savableMsg || {
     question: title,
     source: meta,
     answer: paragraphs,
-    plainRecap: plainRecap || ''
+    translations: translations || {}
   };
   el('answer-reader-title').textContent = title;
   el('answer-reader-meta').textContent = meta;
   const body = el('answer-reader-body');
-  const recapHtml = plainRecap ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(plainRecap)}</div>` : '';
-  body.innerHTML = renderParagraphs(paragraphs) + recapHtml;
+  const enHtml = `<div class="lang-kicker">Simple English</div>${renderParagraphs(paragraphs)}`;
+  const trHtml = translationBlock(translations);
+  body.innerHTML = enHtml + trHtml;
 
   const saveBtn = el('answer-reader-save');
   saveBtn.textContent = 'Save to Library';
@@ -307,12 +357,12 @@ function openLessonReader(lesson) {
     title: `${lesson.course} · ${lesson.title}`,
     meta: `${formatShortDate(lesson.date)} · Daily Lesson`,
     paragraphs: lesson.english,
-    plainRecap: lesson.plainRecap,
+    translations: lesson.translations,
     savableMsg: {
       question: `${lesson.course} · ${lesson.title}`,
       source: 'Daily Lesson',
       answer: lesson.english,
-      plainRecap: lesson.plainRecap || ''
+      translations: lesson.translations || {}
     },
     askPrompt: `Explain "${lesson.title}" (${lesson.course}) in simple words with an extra example.`
   });
@@ -321,15 +371,23 @@ function openLessonReader(lesson) {
 function renderDailyLessonPanel() {
   const toggle = el('daily-lesson-toggle');
   const hint = el('daily-lesson-switch-hint');
+  const about = el('daily-lesson-about');
   const card = el('daily-lesson-card');
   const lessons = getDailyLessons();
-  const todayLesson = state.dailyEnabled ? lessons.find(l => l.dayOffset === 0) : null;
+  const todayLesson = state.dailyEnabled ? (lessons.find(l => l.dayOffset === 0) || lessons[0]) : null;
 
   if (toggle) toggle.setAttribute('aria-checked', String(state.dailyEnabled));
   if (hint) {
     hint.textContent = state.dailyEnabled
       ? 'On: today’s lesson card and reminders active'
       : 'Paused: switch on to start daily cards and reminders';
+  }
+  if (about) {
+    const intro = COURSE_DATA.dailyLessonIntro;
+    const tr = state.lang !== 'en' && intro[state.lang]
+      ? `<p class="daily-lesson-about-ml" lang="${escapeHtml(state.lang)}">${escapeHtml(intro[state.lang])}</p>`
+      : '';
+    about.innerHTML = `<p>${escapeHtml(intro.en)}</p>${tr}`;
   }
   if (!card || !todayLesson) {
     if (card) card.hidden = true;
@@ -348,7 +406,6 @@ function renderTutor() {
   const toolbar = el('tutor-toolbar');
   const form = el('tutor-form');
   const welcome = el('tutor-welcome');
-  const showRecap = el('simple-recap-toggle').checked;
 
   const hasChat = state.messages.length > 0;
   empty.hidden = hasChat;
@@ -369,14 +426,13 @@ function renderTutor() {
       return `<div class="chat-msg chat-msg--user">${escapeHtml(msg.text)}</div>`;
     }
     const paragraphs = renderParagraphs(msg.answer);
-    const recap = showRecap && msg.plainRecap
-      ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(msg.plainRecap)}</div>`
-      : '';
+    const trHtml = translationBlock(msg.translations);
     return `
       <div class="chat-msg chat-msg--tutor">
         <span class="chat-source">${escapeHtml(msg.source)}</span>
+        <div class="lang-kicker">Simple English</div>
         ${paragraphs}
-        ${recap}
+        ${trHtml}
         <div class="chat-actions">
           <button type="button" class="btn btn--ghost btn--compact" data-listen-idx="${idx}">Listen</button>
           <button type="button" class="btn btn--secondary btn--compact" data-save-idx="${idx}">Save to Library</button>
@@ -411,7 +467,7 @@ function renderTutor() {
           title: msg.question,
           meta: msg.source,
           paragraphs: msg.answer,
-          plainRecap: msg.plainRecap,
+          translations: msg.translations,
           savableMsg: msg
         });
       }
@@ -429,9 +485,10 @@ function renderTasks() {
     }
   }
   const pct = totalCredits ? Math.round((earnedCredits / totalCredits) * 100) : 0;
-  const degreeTitle = COURSE_DATA.degreeName || COURSE_DATA.programTitle;
+  const activeCourse = COURSE_DATA.currentCourse || COURSE_DATA.programTitle;
   el('tasks-progress').innerHTML = `
-    <div class="progress-degree">${escapeHtml(degreeTitle)}</div>
+    <div class="progress-kicker">Current course in progress</div>
+    <div class="progress-degree">${escapeHtml(activeCourse)}</div>
     <div class="progress-top">
       <span class="progress-label">Progress</span>
       <span class="progress-value">${earnedCredits} / ${totalCredits} credits (${pct}%)</span>
@@ -493,7 +550,7 @@ function openLibraryItemById(libId) {
       openReader({
         title: `${found.code}: ${found.title}`,
         meta: `${g.title} · ${found.kind}`,
-        paragraphs: [found.summary, 'In your own self-hosted copy, link each Library row to a local file in data/notes/ or a cloud document URL.']
+        paragraphs: [found.summary, 'In your own local copy, link each Library row to a file in data/notes/ or a document URL.']
       });
       return;
     }
@@ -509,7 +566,7 @@ function renderLibraryLessons(q = '') {
 
   countEl.textContent = state.dailyEnabled ? `${filtered.length} recent` : 'Paused';
   if (!state.dailyEnabled) {
-    statusEl.textContent = 'Daily lessons are paused. Turn them on in Tutor to build your 7-day rolling list.';
+    statusEl.textContent = 'Daily lessons are paused. Turn them on in Tutor to build your 7-day rolling list from data/daily-lessons.json.';
     statusEl.hidden = false;
     listEl.innerHTML = '';
     return;
@@ -534,7 +591,7 @@ function renderLibraryLessons(q = '') {
 
 function renderLibrary(query = '') {
   const q = query.trim().toLowerCase();
-  el('library-cat-degree').textContent = `Degree · ${COURSE_DATA.degreeName || COURSE_DATA.programTitle}`;
+  el('library-cat-degree').textContent = `Course · ${COURSE_DATA.currentCourse || COURSE_DATA.programTitle}`;
 
   const filteredDoubts = state.savedDoubts.filter(d => !q || d.question.toLowerCase().includes(q) || d.source.toLowerCase().includes(q));
   el('saved-doubts-count').textContent = `${filteredDoubts.length} saved`;
@@ -557,7 +614,7 @@ function renderLibrary(query = '') {
           title: found.question,
           meta: `${found.savedAt} · ${found.source}`,
           paragraphs: found.answer,
-          plainRecap: found.plainRecap
+          translations: found.translations
         });
       }
     });
@@ -613,7 +670,8 @@ function renderTimeline() {
 function currentNotifications() {
   const list = [...COURSE_DATA.notifications];
   if (state.dailyEnabled) {
-    const todayLesson = getDailyLessons().find(l => l.dayOffset === 0);
+    const lessons = getDailyLessons();
+    const todayLesson = lessons.find(l => l.dayOffset === 0) || lessons[0];
     if (todayLesson) {
       list.unshift({
         id: `lesson-morning-${todayLesson.date}`,
@@ -688,13 +746,14 @@ function toggleVoiceInput() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     const input = el('tutor-input');
-    input.value = 'Explain spaced repetition with a quick exam example';
+    input.value = 'Explain spaced repetition in simple English and Malayalam';
     syncSendEnabled();
     status.textContent = 'Browser mic API unavailable here: inserted a sample spoken prompt to try.';
     setTimeout(() => { status.textContent = ''; }, 3200);
     return;
   }
   const rec = new SpeechRec();
+  rec.lang = state.lang === 'ml' ? 'ml-IN' : state.lang === 'es' ? 'es-ES' : 'en-IN';
   rec.interimResults = false;
   rec.maxAlternatives = 1;
   state.recognition = rec;
@@ -720,9 +779,24 @@ function toggleVoiceInput() {
   rec.start();
 }
 
-function init() {
+async function init() {
   loadState();
-  el('program-badge').textContent = `${COURSE_DATA.programTitle} · ${COURSE_DATA.subtitle}`;
+  await loadDailyLessonsDatabase();
+
+  el('program-badge').textContent = COURSE_DATA.subtitle;
+
+  const langSelect = el('lang-select');
+  if (langSelect) {
+    langSelect.innerHTML = COURSE_DATA.supportedLanguages.map(l =>
+      `<option value="${escapeHtml(l.id)}">${escapeHtml(l.label)}</option>`
+    ).join('');
+    langSelect.value = state.lang;
+    langSelect.addEventListener('change', () => {
+      state.lang = langSelect.value;
+      persistLang();
+      renderTutor();
+    });
+  }
 
   const sList = el('suggested-list');
   sList.innerHTML = COURSE_DATA.suggestedQuestions.map(q => `
@@ -760,7 +834,6 @@ function init() {
     state.messages = [];
     renderTutor();
   });
-  el('simple-recap-toggle').addEventListener('change', renderTutor);
   el('tutor-mic-btn')?.addEventListener('click', toggleVoiceInput);
 
   el('daily-lesson-toggle')?.addEventListener('click', async () => {
@@ -779,8 +852,17 @@ function init() {
   });
 
   el('daily-lesson-open')?.addEventListener('click', () => {
-    const todayLesson = getDailyLessons().find(l => l.dayOffset === 0);
+    const lessons = getDailyLessons();
+    const todayLesson = lessons.find(l => l.dayOffset === 0) || lessons[0];
     if (todayLesson) openLessonReader(todayLesson);
+  });
+
+  el('daily-lesson-listen')?.addEventListener('click', e => {
+    const lessons = getDailyLessons();
+    const todayLesson = lessons.find(l => l.dayOffset === 0) || lessons[0];
+    if (!todayLesson) return;
+    const text = [todayLesson.title, todayLesson.summary, ...(todayLesson.english || [])].join('. ');
+    speakText(text, e.currentTarget, 'daily-card');
   });
 
   el('tutor-attach-btn').addEventListener('click', () => {

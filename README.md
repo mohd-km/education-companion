@@ -1,8 +1,8 @@
 # Education Companion
 
-A phone-first study app for university and self-study students, bringing together a voice-ready bilingual study tutor with audio playback, toggleable daily syllabus lessons, a degree courses tracker with full registration and submission timelines, and a categorized study library.
+A phone-first starter study app built for learners returning to education with very basic proficiency in English, combining a **Tutor**, a **Courses** tracker (`current course in progress` + full timeline), and a categorized **Library** (`General` history/daily lessons separated from active course folders).
 
-I originally built this app for my mother when she decided to pursue a university degree later in life, to help her navigate her coursework, assignments, and exams without juggling scattered folders and schedules. This standalone open-source edition removes personal course files and account sign-in so any student can drop in their own syllabus, notes, and deadlines and run it locally with zero package dependencies.
+I originally built this app for my mother when she decided to return to formal study later in life with a very basic foundation in English. Normal study tools assume fluent academic English, so every answer and daily lesson here pairs simple, short everyday English with a native second language side by side, plus slow spoken audio (`Listen`) and voice input (`Mic`). This standalone open-source edition removes personal files and sign-in layers so anyone can connect their own notes or `data/daily-lessons.json` database and run it locally with zero npm dependencies.
 
 [Try the demo](https://study.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
@@ -12,27 +12,27 @@ I originally built this app for my mother when she decided to pursue a universit
 
 ```mermaid
 flowchart LR
-  A[Your course-data.js & data/notes/] --> B[Local Node Server / Browser PWA]
-  B --> C[Tutor: Voice + Audio + Daily Lessons]
-  B --> D[Courses: Degree Progress + Timeline]
-  B --> E[Library: General History + Degree Guides]
+  A[data/daily-lessons.json & data/notes/] --> B[Local Node Server / Browser PWA]
+  B --> C[Tutor: Simple English + 2nd Language + Audio + Daily Lessons]
+  B --> D[Courses: Current Course in Progress + Timeline]
+  B --> E[Library: General Daily History + Course Guides]
 ```
 
 ## What is inside
 
 ### Tutor tab
-- **Course-Grounded Study Tutor:** Ask in English or your configured second language by typing or tapping the voice mic button, attach a study page photo or PDF, get structured answers with ASCII concept diagrams when helpful, and listen to spoken explanations with **Listen**.
-- **Toggleable Daily Lessons:** Flip the **Daily lessons** slider switch on the Tutor home screen (with an explanation card right below the switch) to reveal today's syllabus-matched mini-lesson, open it in the full-screen reader, hand off follow-up questions with **Ask Tutor**, or keep permanent copies in your Library.
-- **View Past Doubts & Full-Screen Reader:** Save any answer to revisit in a clean distraction-free reader with audio playback before exams.
+- **Multilingual Basic-English Tutor:** Designed for learners starting out in English. Pick your study language (`Simple English + Malayalam`, `Simple English + Spanish`, or `Simple English only`), ask by typing or tapping the voice **Mic** button, view inline ASCII concept diagrams, and tap **Listen** for spoken audio playback.
+- **Toggleable Daily Lessons (`data/daily-lessons.json`):** Flip the **Daily lessons** slider switch on the Tutor home screen (with a clear bilingual description right underneath) to turn on daily morning topics and reminders. Open today's card directly, tap **Listen** for spoken audio, or tap **Ask Tutor** inside the reader for follow-up doubts. Anyone self-hosting can simply drop their own syllabus-aligned topics into `data/daily-lessons.json`.
+- **View Past Doubts & Full-Screen Reader:** Save any answer to revisit in a clean distraction-free reader before exams.
 
-### Courses tab
-- **Active Degree & Credit Progress:** Displays your degree name directly above live credit progress backed by `localStorage`.
-- **Year / Semester Groups:** Collapsible course cards (`#courses`, preserving `#tasks` compatibility) with colour-coded status pills and direct links to matching study guides.
-- **Full Chronological Timeline:** Tap **Timeline** to see upcoming exams alongside explicit exam registration, re-exam registration, assignment/tutorial submission, and resubmission windows.
+### Courses tab (instead of generic Tasks)
+- **Current Course in Progress:** Displays your active course/program name cleanly above your live credit progress bar (`localStorage`).
+- **Year / Module Groups:** Expandable course cards (`#courses`, with `#tasks` alias support) showing status pills and direct links to matching study guides.
+- **Full Chronological Timeline:** Tap **Timeline** to view exam dates alongside exam registration, re-exam registration, assignment/tutorial submission, and resubmission windows.
 
 ### Library tab
-- **Categorized Structure:** Cleanly separates **General** (your **Tutor** saved doubts and the rolling 7-day **Daily Lesson** list) from **Degree** year folders.
-- **Instant Search, Notifications & Offline Copy:** Search across guides, lessons, and saved doubts in one bar; clear or dismiss individual deadline and daily-lesson notifications with live header badge sync; and save a 7-day offline snapshot in the browser.
+- **Categorized Separation:** Keeps **General** (**Tutor** saved doubts and the rolling 7-day **Daily Lesson** history) cleanly separate from your active **Course** folders (`Course · <name>`).
+- **Instant Search, Notifications & Offline Copy:** Filter guides, lessons, and saved doubts in one search bar; clear all or dismiss individual notifications with live header badge sync; and store a 7-day offline copy in the browser.
 
 ## Run locally in 30 seconds
 
@@ -44,23 +44,23 @@ cd education-companion
 npm run demo
 ```
 
-Then open `http://127.0.0.1:4174` in your browser. Run the automated smoke tests anytime with:
+Then open `http://127.0.0.1:4174` in your browser. Run the smoke test suite anytime with:
 
 ```bash
 npm test
 ```
 
-To configure an optional second study language or connect your own Gemini or OpenAI API key for live answers over local notes:
+To configure an optional default second language (`SECOND_LANGUAGE`) or connect a Gemini/OpenAI API key for live answers over local notes:
 
 ```bash
 npm run setup
 ```
 
-## Customizing for your own degree
+## Connecting your own Daily Lessons database & notes
 
-- **Degree title, deadlines, daily lessons, and sample Q&A:** Edit `course-data.js` to match your degree title (`degreeName`), semesters, registration windows, daily topics, and study guides.
+- **Daily Lessons database (`data/daily-lessons.json`):** Edit or replace `data/daily-lessons.json` (`{ "enabled": true, "lessons": [...] }`) with your own topic schedule, simple English explanations, and native-language translations. Open-source users can also generate this JSON bank once from their syllabus and toggle delivery straight from the Tutor tab.
+- **Active course, credits & registration timeline:** Edit `course-data.js` (`currentCourse`, `taskYears`, `timeline`, `libraryGroups`).
 - **Local study notes:** Drop `.md` or `.txt` files into `data/notes/` so `server.mjs` searches them automatically when you ask a question.
-- **Offline storage:** Courses progress, Daily Lessons toggle state, dismissed notifications, saved doubts, and offline snapshots stay locally in the browser (plus `data/lessons-state.json` on the local server) with no external backend required.
 
 ## License
 

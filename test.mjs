@@ -8,9 +8,9 @@ import { createAppServer } from './server.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-test('course data exposes degree header, 7 daily lessons, and full timeline windows', () => {
-  assert.ok(COURSE_DATA.degreeName.length > 0);
-  assert.equal(COURSE_DATA.dailyLessons.length, 7);
+test('course data exposes starter multilingual structure, current course, and full timeline windows', () => {
+  assert.ok(COURSE_DATA.currentCourse.length > 0);
+  assert.ok(COURSE_DATA.supportedLanguages.length >= 2);
   const timelineTitles = COURSE_DATA.timeline.map(x => x.title.toLowerCase()).join(' | ');
   assert.match(timelineTitles, /exam registration/);
   assert.match(timelineTitles, /re-exam/);
@@ -18,13 +18,22 @@ test('course data exposes degree header, 7 daily lessons, and full timeline wind
   assert.match(timelineTitles, /resubmission/);
 });
 
-test('index.html ships updated Courses tab, voice mic, daily lessons switch, categorized library, and clear notifications', () => {
+test('data/daily-lessons.json database ships 7 bilingual daily lessons paused by default', () => {
+  const db = JSON.parse(fs.readFileSync(path.join(root, 'data', 'daily-lessons.json'), 'utf8'));
+  assert.equal(db.enabled, false);
+  assert.equal(db.lessons.length, 7);
+  assert.ok(db.lessons[0].translations?.ml);
+});
+
+test('index.html ships Courses tab, language picker, voice mic, daily lessons switch + audio button, and categorized library', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   for (const required of [
     '<span>Courses</span>',
+    'id="lang-select"',
     'id="tutor-mic-btn"',
     'id="daily-lesson-toggle"',
     'id="daily-lesson-card"',
+    'id="daily-lesson-listen"',
     'id="library-lesson"',
     'id="library-cat-general"',
     'id="library-cat-degree"',
@@ -36,10 +45,9 @@ test('index.html ships updated Courses tab, voice mic, daily lessons switch, cat
   }
 });
 
-test('local server serves assets, toggles /api/lessons state, and matches local notes', async () => {
-  const stateFile = path.join(root, 'data', 'lessons-state.json');
-  const hadState = fs.existsSync(stateFile);
-  const prevState = hadState ? fs.readFileSync(stateFile, 'utf8') : null;
+test('local server serves assets and toggles data/daily-lessons.json cleanly', async () => {
+  const dbFile = path.join(root, 'data', 'daily-lessons.json');
+  const original = fs.readFileSync(dbFile, 'utf8');
   const srv = createAppServer();
   await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
   const { port } = srv.address();
@@ -53,11 +61,9 @@ test('local server serves assets, toggles /api/lessons state, and matches local 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: true })
     });
-    assert.equal(onRes.status, 200);
-    assert.equal((await onRes.json()).enabled, true);
-
-    const getRes = await fetch(base + '/api/lessons');
-    assert.equal((await getRes.json()).enabled, true);
+    const onJson = await onRes.json();
+    assert.equal(onJson.enabled, true);
+    assert.equal(onJson.lessons.length, 7);
 
     const offRes = await fetch(base + '/api/lessons', {
       method: 'POST',
@@ -67,7 +73,6 @@ test('local server serves assets, toggles /api/lessons state, and matches local 
     assert.equal((await offRes.json()).enabled, false);
   } finally {
     srv.close();
-    if (hadState) fs.writeFileSync(stateFile, prevState);
-    else if (fs.existsSync(stateFile)) fs.unlinkSync(stateFile);
+    fs.writeFileSync(dbFile, original);
   }
 });

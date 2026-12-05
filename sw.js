@@ -1,4 +1,4 @@
-const CACHE = 'edu-companion-v1';
+const CACHE = 'edu-companion-v2';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './course-data.js', './icon.svg'];
 
 self.addEventListener('install', event => {

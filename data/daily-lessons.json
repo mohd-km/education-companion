@@ -1,0 +1,107 @@
+{
+  "enabled": false,
+  "description": "Drop your own syllabus-aligned daily lessons here (use 'date': 'YYYY-MM-DD' or 'dayOffset': 0..-6). Toggle Daily lessons in Tutor to activate.",
+  "lessons": [
+    {
+      "dayOffset": 0,
+      "course": "ST102",
+      "title": "Reading a Z-Score in Simple Steps",
+      "summary": "See how many steps a score sits above or below the class average.",
+      "english": [
+        "A z-score tells you how far your mark is from the class average.",
+        "```text\nz = (Score - Average) / Step Size (SD)\n  -1 SD   0 (Average)   +1 SD   +2 SD\n```",
+        "Zero means right on average. Plus two means near the top of the class."
+      ],
+      "translations": {
+        "ml": "ഒരു സ്കോർ ക്ലാസ് ശരാശരിയിൽ നിന്ന് എത്ര അകലെയാണെന്ന് Z-score കാണിക്കുന്നു.\n\nപൂജ്യം എന്നാൽ ശരാശരിക്ക് തുല്യം. +2 എന്നാൽ ഉയർന്ന മാർക്കുള്ളവരുടെ വിഭാഗത്തിലാണ് എന്ന് അർത്ഥം.",
+        "es": "Un puntaje z muestra qué tan lejos está tu nota del promedio de la clase.\n\nCero significa justo en el promedio; +2 indica que está entre las notas más altas."
+      }
+    },
+    {
+      "dayOffset": -1,
+      "course": "PS101",
+      "title": "Short-Term vs. Long-Term Memory",
+      "summary": "Group facts into 3 small chunks so studying feels lighter and sticks longer.",
+      "english": [
+        "Working memory only holds 4 to 7 small pieces at one time for about 20 seconds.",
+        "```text\nReading --> Small Chunks (3 items) --> Practice --> Long-Term Memory\n```",
+        "Breaking long notes into 3-point groups makes revision much calmer before exams."
+      ],
+      "translations": {
+        "ml": "നമ്മുടെ താൽക്കാലിക ഓർമ്മയിൽ ഒരേസമയം 4 മുതൽ 7 വരെ ചെറിയ കാര്യങ്ങൾ മാത്രമേ സൂക്ഷിക്കാൻ കഴിയൂ.\n\nവലിയ പാഠങ്ങളെ 3 ചെറിയ പോയിന്റുകളാക്കി തിരിച്ചു പഠിച്ചാൽ പരീക്ഷയ്ക്ക് എളുപ്പത്തിൽ ഓർമ്മ വരും.",
+        "es": "La memoria de trabajo solo retiene de 4 a 7 elementos a la vez durante unos 20 segundos.\n\nDividir los apuntes largos en grupos de 3 puntos hace el repaso mucho más tranquilo."
+      }
+    },
+    {
+      "dayOffset": -2,
+      "course": "RM201",
+      "title": "Spotting Hidden Outside Factors",
+      "summary": "Check if a hidden third factor is causing two things to move together.",
+      "english": [
+        "Two things moving together do not always cause each other.",
+        "Ask two simple questions: What else changed at the same time? Could that third thing explain both?"
+      ],
+      "translations": {
+        "ml": "രണ്ടു കാര്യങ്ങൾ ഒരുമിച്ച് മാറുന്നത് കൊണ്ട് ഒന്ന് മറ്റൊന്നിന് കാരണമാകണമെന്നില്ല.\n\nഇവ രണ്ടിനെയും ബാധിക്കുന്ന മറ്റൊരു മൂന്നാമത്തെ ഘടകം ഉണ്ടോ എന്ന് എപ്പോഴും പരിശോധിക്കുക.",
+        "es": "Que dos cosas cambien juntas no siempre significa que una cause la otra.\n\nPregunta siempre si hay un tercer factor oculto que influya en ambas."
+      }
+    },
+    {
+      "dayOffset": -3,
+      "course": "AW104",
+      "title": "Three-Line Exam Answer Frame",
+      "summary": "Write clear exam paragraphs quickly using definition, reason, and example.",
+      "english": [
+        "Line 1: Give the simple meaning first.",
+        "Line 2: Explain how or why it works in one sentence.",
+        "Line 3: Add one everyday example from daily life."
+      ],
+      "translations": {
+        "ml": "വരി 1: ലളിതമായ അർത്ഥം ആദ്യം എഴുതുക.\nവരി 2: അത് എങ്ങനെ പ്രവർത്തിക്കുന്നു എന്ന് ഒരു വാക്യത്തിൽ വ്യക്തമാക്കുക.\nവരി 3: നിത്യജീവിതത്തിൽ നിന്നുള്ള ഒരു ഉദാഹരണം കൂടി ചേർക്കുക.",
+        "es": "Línea 1: Da primero el significado sencillo.\nLínea 2: Explica en una frase cómo funciona.\nLínea 3: Añade un ejemplo de la vida diaria."
+      }
+    },
+    {
+      "dayOffset": -4,
+      "course": "EC101",
+      "title": "Opportunity Cost in Daily Life",
+      "summary": "Every choice means skipping the next best option.",
+      "english": [
+        "When time or money is limited, picking one option means giving up the next best choice.",
+        "Spending two hours on social media instead of revising means the lost study progress is your opportunity cost."
+      ],
+      "translations": {
+        "ml": "സമയമോ പണമോ പരിമിതമായിരിക്കുമ്പോൾ ഒരു കാര്യം തിരഞ്ഞെടുക്കുമ്പോൾ നാം വിട്ടുകളയുന്ന ഏറ്റവും നല്ല മറ്റൊരു അവസരമാണ് Opportunity Cost.",
+        "es": "Cuando el tiempo o el dinero son limitados, elegir algo significa renunciar a la siguiente mejor opción."
+      }
+    },
+    {
+      "dayOffset": -5,
+      "course": "DA204",
+      "title": "Mean vs. Middle Value (Median)",
+      "summary": "See why one huge number pulls the average but leaves the middle value steady.",
+      "english": [
+        "Adding one very large number pulls the simple average (mean) way up.",
+        "Sorting numbers from low to high and picking the middle one (median) gives a fairer view."
+      ],
+      "translations": {
+        "ml": "ഒരു കൂട്ടം സംഖ്യകളിൽ വളരെ വലിയ ഒരു സംഖ്യ വന്നാൽ ശരാശരി (Mean) പെട്ടെന്ന് ഉയരും.\n\nഎന്നാൽ സംഖ്യകൾ ക്രമത്തിൽ എഴുതി നടുവിലുള്ളത് (Median) എടുത്താൽ ശരിയായ ചിത്രം ലഭിക്കും.",
+        "es": "Un número muy alto sube mucho el promedio simple (media), mientras que el valor central (mediana) se mantiene estable."
+      }
+    },
+    {
+      "dayOffset": -6,
+      "course": "PS101",
+      "title": "Close the Book for 2 Minutes",
+      "summary": "Self-testing from memory beats rereading a page three times.",
+      "english": [
+        "Reading a page again feels easy, so our brain thinks it already learned it.",
+        "Close the book for two minutes and say 3 key points out loud in simple words."
+      ],
+      "translations": {
+        "ml": "ഒരേ പേജ് വീണ്ടും വീണ്ടും വായിക്കുമ്പോൾ എല്ലാം പഠിച്ചതായി തോന്നാം.\n\nരണ്ട് മിനിറ്റ് പുസ്തകം അടച്ച് വെച്ച് പ്രധാന 3 കാര്യങ്ങൾ സ്വന്തം വാക്കുകളിൽ പറഞ്ഞു നോക്കുക.",
+        "es": "Releer una página parece fácil, pero cerrar el libro dos minutos y explicar 3 puntos en voz alta fija mucho mejor el tema."
+      }
+    }
+  ]
+}

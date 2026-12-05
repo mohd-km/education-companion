@@ -13,7 +13,7 @@ if (fs.existsSync(envPath)) {
 }
 
 const port = Number(process.env.PORT || 4174);
-const lessonsStatePath = path.join(root, 'data', 'lessons-state.json');
+const lessonsDbPath = path.join(root, 'data', 'daily-lessons.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,19 +25,25 @@ const MIME = {
   '.png': 'image/png'
 };
 
-function readLessonsEnabled() {
+function readLessonsDb() {
   try {
-    const raw = JSON.parse(fs.readFileSync(lessonsStatePath, 'utf8'));
-    return raw?.enabled === true;
+    const raw = JSON.parse(fs.readFileSync(lessonsDbPath, 'utf8'));
+    return {
+      enabled: raw?.enabled === true,
+      description: raw?.description || '',
+      lessons: Array.isArray(raw?.lessons) ? raw.lessons : []
+    };
   } catch {
-    return false;
+    return { enabled: false, description: '', lessons: [] };
   }
 }
 
 function writeLessonsEnabled(enabled) {
-  fs.mkdirSync(path.dirname(lessonsStatePath), { recursive: true });
-  fs.writeFileSync(lessonsStatePath, JSON.stringify({ enabled: Boolean(enabled) }, null, 2) + '\n');
-  return Boolean(enabled);
+  const db = readLessonsDb();
+  const next = { ...db, enabled: Boolean(enabled) };
+  fs.mkdirSync(path.dirname(lessonsDbPath), { recursive: true });
+  fs.writeFileSync(lessonsDbPath, JSON.stringify(next, null, 2) + '\n');
+  return next;
 }
 
 function loadLocalNotes() {
@@ -52,8 +58,14 @@ function loadLocalNotes() {
   return entries;
 }
 
+const STOPWORDS = new Set([
+  'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was', 'one', 'our', 'out',
+  'what', 'when', 'where', 'which', 'who', 'why', 'how', 'with', 'from', 'that', 'this', 'have', 'does',
+  'between', 'difference', 'explain', 'example', 'about', 'into', 'your', 'just', 'make', 'more', 'some'
+]);
+
 function searchNotes(query, notes) {
-  const terms = query.toLowerCase().split(/\W+/).filter(t => t.length > 2);
+  const terms = query.toLowerCase().split(/\W+/).filter(t => t.length > 2 && !STOPWORDS.has(t));
   let best = null;
   let bestScore = 0;
   for (const n of notes) {
@@ -62,21 +74,29 @@ function searchNotes(query, notes) {
     for (const t of terms) if (hay.includes(t)) score++;
     if (score > bestScore) { bestScore = score; best = n; }
   }
-  if (!best || bestScore === 0) return null;
+  if (!best || bestScore < 2) return null;
   const paragraphs = best.text.split(/\r?\n\r?\n/).map(p => p.trim()).filter(p => p && !p.startsWith('#')).slice(0, 3);
   return {
     source: `Local note: data/notes/${best.name}`,
     answer: paragraphs.length ? paragraphs : [best.text.slice(0, 400)],
-    plainRecap: `Matched from your local note file ${best.name}.`
+    translations: {}
   };
 }
 
-async function askLLM(question, notes) {
+async function askLLM(question, notes, reqLang) {
   const context = notes.map(n => `### ${n.name}\n${n.text.slice(0, 2000)}`).join('\n\n').slice(0, 8000);
-  const langNote = process.env.SECOND_LANGUAGE
-    ? ` Also include a short, clear recap in ${process.env.SECOND_LANGUAGE}.`
-    : ' Also include a 1-sentence plain-language recap.';
-  const prompt = `You are a calm, clear university study tutor. Answer using the provided course notes first. Include a small ASCII concept diagram fenced with \`\`\`text only when comparing concepts or steps.${langNote}\n\nCourse notes:\n${context || '(none provided)'}\n\nQuestion: ${question}`;
+  const lang = reqLang || process.env.SECOND_LANGUAGE || '';
+  const langNote = lang && lang !== 'English'
+    ? ` Also write a clear, warm translation section in ${lang} after an "---" divider.`
+    : '';
+  const prompt = `You are a calm study tutor built for a learner with very basic English proficiency. Answer in very short, simple everyday English sentences using the provided notes first. Include a small ASCII concept diagram fenced with \`\`\`text only when comparing concepts or steps.${langNote}\n\nCourse notes:\n${context || '(none provided)'}\n\nQuestion: ${question}`;
+
+  const splitReply = text => {
+    const [enPart, trPart] = text.split(/\n---\n/);
+    const enBlocks = enPart.split(/\n\n+/).map(s => s.trim()).filter(Boolean);
+    const translations = trPart && lang ? { [lang.toLowerCase().startsWith('malayalam') ? 'ml' : 'es']: trPart.trim() } : {};
+    return { enBlocks, translations };
+  };
 
   if (process.env.GEMINI_API_KEY) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
@@ -88,8 +108,8 @@ async function askLLM(question, notes) {
       const data = await res.json();
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       if (text) {
-        const parts = text.split(/\n\n+/).map(s => s.trim()).filter(Boolean);
-        return { source: 'Gemini Tutor + Local Notes', answer: parts, plainRecap: '' };
+        const { enBlocks, translations } = splitReply(text);
+        return { source: 'Gemini Tutor + Local Notes', answer: enBlocks, translations };
       }
     }
   }
@@ -104,8 +124,8 @@ async function askLLM(question, notes) {
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content?.trim();
       if (text) {
-        const parts = text.split(/\n\n+/).map(s => s.trim()).filter(Boolean);
-        return { source: 'OpenAI Tutor + Local Notes', answer: parts, plainRecap: '' };
+        const { enBlocks, translations } = splitReply(text);
+        return { source: 'OpenAI Tutor + Local Notes', answer: enBlocks, translations };
       }
     }
   }
@@ -119,7 +139,7 @@ export function createAppServer() {
     if (urlPath === '/api/lessons') {
       if (req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({ enabled: readLessonsEnabled() }));
+        res.end(JSON.stringify(readLessonsDb()));
         return;
       }
       if (req.method === 'POST') {
@@ -132,9 +152,9 @@ export function createAppServer() {
             res.end(JSON.stringify({ error: 'enabled must be boolean' }));
             return;
           }
-          const enabled = writeLessonsEnabled(parsed.enabled);
+          const updated = writeLessonsEnabled(parsed.enabled);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ok: true, enabled }));
+          res.end(JSON.stringify({ ok: true, ...updated }));
         } catch {
           res.writeHead(400);
           res.end('Invalid request');
@@ -147,9 +167,9 @@ export function createAppServer() {
       let body = '';
       for await (const chunk of req) body += chunk;
       try {
-        const { question = '' } = JSON.parse(body || '{}');
+        const { question = '', lang = '' } = JSON.parse(body || '{}');
         const notes = loadLocalNotes();
-        const llmReply = await askLLM(question, notes);
+        const llmReply = await askLLM(question, notes, lang);
         if (llmReply) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify(llmReply));

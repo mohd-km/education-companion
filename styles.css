@@ -447,3 +447,30 @@ button, input, textarea, a { font-family: inherit; }
 .notif-dismiss-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
 .notif-actions { margin-top: 8px; }
 .answer-reader-actions { display: flex; align-items: center; gap: 6px; }
+
+/* V1.2 additions: bilingual simple-english + second-language blocks & selector */
+.lang-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 10px; padding: 7px 10px; border-radius: 10px;
+  background: var(--bg-surface-warm); border: 1px solid var(--border-soft);
+}
+.lang-label { font-size: 12px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.lang-select {
+  min-width: 0; flex: 1; padding: 5px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg-surface);
+  font-size: 12.5px; color: var(--text-primary);
+}
+.lang-kicker {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent); margin: 4px 0 4px;
+}
+.bilingual-block {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+  background: var(--bg-surface-warm); border-left: 3px solid var(--accent);
+}
+.bilingual-block p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.65; color: var(--text-primary); }
+.bilingual-block p:last-child { margin-bottom: 0; }
+.daily-lesson-about { display: grid; gap: 7px; }
+.daily-lesson-about-ml { padding-top: 7px; border-top: 1px dashed var(--border); line-height: 1.62; color: var(--text-primary); }
+.daily-lesson-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.progress-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }

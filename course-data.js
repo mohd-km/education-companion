@@ -1,7 +1,19 @@
 export const COURSE_DATA = {
   programTitle: 'B.Sc. Psychology & Research',
-  degreeName: 'B.Sc. Psychology & Research',
-  subtitle: 'Sample 2-year degree configuration (fully editable in course-data.js)',
+  currentCourse: 'B.Sc. Psychology & Research',
+  subtitle: 'Starter study companion built for simple English + second-language support',
+
+  supportedLanguages: [
+    { id: 'ml', label: 'Simple English + Malayalam (മലയാളം)', short: 'Malayalam' },
+    { id: 'es', label: 'Simple English + Spanish (Español)', short: 'Spanish' },
+    { id: 'en', label: 'Simple English only', short: 'English' }
+  ],
+
+  dailyLessonIntro: {
+    en: 'Turn this on to get one short, basic-English study lesson each morning with gentle reminders. You can read or listen to the audio, ask the Tutor follow-up doubts, view the last 7 days in Library, or save any lesson permanently.',
+    ml: 'ഇത് ഓൺ ആക്കിയാൽ, ലളിതമായ ഇംഗ്ലീഷിലും മലയാളത്തിലുമുള്ള ഒരു ചെറിയ പഠന വിഷയം എല്ലാ ദിവസവും രാവിലെ ഓർമ്മപ്പെടുത്തലുകളോടെ ലഭിക്കും. അത് വായിക്കാനും ഓഡിയോ കേൾക്കാനും സംശയങ്ങൾ ട്യൂട്ടറോട് ചോദിക്കാനും, കഴിഞ്ഞ 7 ദിവസത്തെ പാഠങ്ങൾ Library-ൽ കാണാനും ഇഷ്ടമുള്ളവ Save ചെയ്യാനും സാധിക്കും.',
+    es: 'Al activarlo recibes cada mañana una lección corta en inglés sencillo y español con recordatorios. Puedes leerla, escuchar el audio, preguntar dudas al Tutor, revisar los últimos 7 días en Library o guardarla para siempre.'
+  },
 
   suggestedQuestions: [
     'What is the difference between correlation and causation?',
@@ -16,57 +28,71 @@ export const COURSE_DATA = {
       title: 'Correlation vs. Causation',
       source: 'RM201 Study Guide: Experimental Design (Ch. 3)',
       answer: [
-        'Correlation means two variables change together in a predictable pattern, either in the same direction (positive) or opposite directions (negative).',
-        'Causation means a change in variable A directly produces the change in variable B. Correlation alone cannot prove causation because a third confounding variable or reverse causality can drive both.',
-        '```text\nCorrelation:   A ~~~~~ B   (linked by pattern or confound C)\nCausation:     A ----> B   (verified via random assignment)\n```',
-        'Controlled experiments isolate causation by using random assignment and holding outside factors constant.'
+        'Correlation means two things move together in a pattern.',
+        'Causation means one thing actually makes the other happen. Often a hidden third factor moves both.',
+        '```text\nCorrelation:   A ~~~~~ B   (linked by pattern or outside factor C)\nCausation:     A ----> B   (A directly causes B)\n```',
+        'Think of ice cream sales and sunburns rising together in summer: hot weather causes both, not ice cream.'
       ],
-      plainRecap: 'Think of ice cream sales and sunburns rising together in summer: both move together because heat drives both, not because ice cream causes sunburn.'
+      translations: {
+        ml: 'രണ്ടു കാര്യങ്ങൾ ഒരേ സമയം കൂടുകയോ കുറയുകയോ ചെയ്യുന്നതിനെ Correlation എന്ന് പറയുന്നു.\n\nഒന്ന് മറ്റൊന്നിന് നേരിട്ട് കാരണമാകുന്നതിനെയാണ് Causation എന്ന് പറയുന്നത്. ചൂട് കൂടുമ്പോൾ ഐസ്ക്രീം വിൽപ്പനയും വെയിലേറ്റുള്ള പൊള്ളലും ഒരുമിച്ച് കൂടാറുണ്ട് — ഇവിടെ ചൂടാണ് രണ്ടിനും കാരണം.',
+        es: 'Correlación significa que dos cosas cambian juntas. Causalidad significa que una provoca directamente a la otra, sin un tercer factor oculto como el calor en verano.'
+      }
     },
     {
       keywords: ['statistics', 'st102', 'problem set', 'assignment', 'deadline', 'chapter', 'z-score'],
       title: 'ST102 Assignment 2 Scope & Deadline',
       source: 'ST102 Applied Statistics Syllabus & Calendar',
       answer: [
-        'Problem Set 2 covers Chapter 4 (Normal Distribution & Z-Scores) and Chapter 5 (Sampling Distributions & Confidence Intervals).',
-        'You need to complete 6 worked problems showing formula steps and brief plain-English interpretation of each 95% confidence interval.',
-        'The submission deadline is 18 December. Sample worked sheets are open under ST102 in the Library tab.'
+        'Problem Set 2 covers Chapter 4 (Normal Curve and Z-Scores) and Chapter 5 (Confidence Intervals).',
+        'Solve 6 worked questions showing clear step-by-step numbers and write one short plain-English line for each answer.',
+        'Submit before 18 December. Check the ST102 guide in Library before starting.'
       ],
-      plainRecap: 'Do the 6 questions from Chapters 4 and 5, show your steps, and upload before 18 December.'
+      translations: {
+        ml: 'അസൈൻമെന്റ് 2-ൽ അധ്യായം 4-ഉം (Z-score) അധ്യായം 5-ഉം (Confidence Intervals) ആണ് ഉൾപ്പെടുന്നത്.\n\n6 കണക്കുകൾ ഘട്ടം ഘട്ടമായി ചെയ്ത് ഡിസംബർ 18-ന് മുമ്പ് സമർപ്പിക്കുക.',
+        es: 'La tarea 2 cubre los capítulos 4 (puntajes z) y 5 (intervalos de confianza). Resuelve los 6 ejercicios paso a paso antes del 18 de diciembre.'
+      }
     },
     {
       keywords: ['opportunity cost', 'tradeoff', 'economics', 'ec101', 'scarcity'],
-      title: 'Opportunity Cost in Microeconomics',
+      title: 'Opportunity Cost in Everyday Life',
       source: 'EC101 Lecture Notes: Scarcity & Choice (Unit 1)',
       answer: [
-        'Opportunity cost is the value of the next best alternative you give up whenever you make a choice with limited time, budget, or resources.',
-        'For example, if you spend Friday evening working a paid shift instead of revising for an exam, the opportunity cost of that shift is the study progress you gave up.',
-        'In exams, always name the single next best alternative rather than listing every possible option.'
+        'Opportunity cost is the next best thing you give up whenever you make a choice.',
+        'If you spend Friday evening working instead of studying, the missed revision time is your opportunity cost.',
+        'Always name the single best alternative you gave up.'
       ],
-      plainRecap: 'Every choice has a hidden price tag: the best other option you had to skip to do it.'
+      translations: {
+        ml: 'ഒരു കാര്യം തിരഞ്ഞെടുക്കുമ്പോൾ നാം വിട്ടുകളയുന്ന ഏറ്റവും നല്ല മറ്റൊരു അവസരമാണ് Opportunity Cost.\n\nവെള്ളിയാഴ്ച പഠിക്കുന്നതിന് പകരം ജോലിക്ക് പോയാൽ, നഷ്ടപ്പെട്ട പഠന സമയമാണ് ഇവിടുത്തെ വില.',
+        es: 'El costo de oportunidad es la mejor alternativa a la que renuncias al elegir algo con tiempo o dinero limitados.'
+      }
     },
     {
       keywords: ['spaced repetition', 'memory', 'recall', 'forgetting', 'cognitive', 'ps101', 'study'],
       title: 'Spaced Repetition & Active Recall',
       source: 'PS101 Cognitive Psychology Notes (Unit 4)',
       answer: [
-        'Spaced repetition schedules review sessions at widening intervals (Day 1, Day 3, Day 7, Day 21) right before memory fades.',
-        'Combining spacing with active recall (closing the textbook and writing explanations from memory) strengthens retrieval far better than passive rereading.',
+        'Review short notes across widening gaps (Day 1, Day 3, Day 7, Day 21) instead of reading everything the night before an exam.',
         '```text\nDay 1 Learn --> Day 3 Recall --> Day 7 Recall --> Day 21 Exam Check\n```',
-        'After each chapter, write 5 short recall questions and test yourself without looking at the page.'
+        'Close the book after each chapter and test yourself on 5 short questions from memory.'
       ],
-      plainRecap: 'Short reviews spread across several days beat one long cram session, especially when you test yourself from memory.'
+      translations: {
+        ml: 'പരീക്ഷയുടെ തലേന്ന് എല്ലാം കൂടി ഇരുന്ന് പഠിക്കുന്നതിനേക്കാൾ, 1, 3, 7, 21 ദിവസങ്ങളുടെ ഇടവേളകളിൽ കുറച്ച് സമയം ആവർത്തിച്ച് പഠിക്കുന്നതാണ് Spaced Repetition.\n\nപുസ്തകം അടച്ച് വെച്ച് 5 ചെറിയ ചോദ്യങ്ങൾക്ക് ഓർമ്മയിൽ നിന്ന് ഉത്തരം പറയാൻ ശ്രമിക്കുക.',
+        es: 'Repasar en intervalos crecientes (día 1, 3, 7 y 21) y probar lo que recuerdas con el libro cerrado funciona mucho mejor que estudiar todo la noche anterior.'
+      }
     },
     {
       keywords: ['exam', 'schedule', 'date', 'registration', 'resubmission', 're-exam', 'tutorial', 'timeline', 'semester'],
       title: 'Registration, Submission & Exam Windows',
-      source: 'Academic Calendar & Degree Timeline',
+      source: 'Academic Calendar & Courses Timeline',
       answer: [
-        'Winter Exam Registration is open 01–28 Dec 2026, and Re-exam / Backlog Registration runs 02–20 Jan 2027.',
-        'ST102 Problem Set 2 is due 18 Dec 2026. The main Assignment & Tutorial submission window opens 01–31 Mar 2027, followed by the Resubmission window on 05–20 Apr 2027.',
-        'Open Courses and tap Timeline to view every registration, submission, resubmission, and exam date in chronological order.'
+        'Exam Registration opens 01 to 28 Dec 2026, and Re-exam Registration runs 02 to 20 Jan 2027.',
+        'Assignment and Tutorial submissions open 01 to 31 Mar 2027, followed by the Resubmission window on 05 to 20 Apr 2027.',
+        'Tap Courses and open Timeline to see every window in date order.'
       ],
-      plainRecap: 'All registration, re-exam, assignment/tutorial, and resubmission windows live inside the chronological Timeline dialog under Courses.'
+      translations: {
+        ml: 'പരീക്ഷാ രജിസ്ട്രേഷൻ ഡിസംബർ 1 മുതൽ 28 വരെയും, റീ-എക്സാം രജിസ്ട്രേഷൻ ജനുവരി 2 മുതൽ 20 വരെയുമാണ്.\n\nഅസൈൻമെന്റും ട്യൂട്ടോറിയലും മാർച്ച് 1–31-നും, വീണ്ടും സമർപ്പിക്കാനുള്ള സമയം (Resubmission) ഏപ്രിൽ 5–20-നും ആണ്. Courses ടാബിലെ Timeline നോക്കിയാൽ എല്ലാ തീയതികളും കാണാം.',
+        es: 'El registro de exámenes abre del 1 al 28 de dic, el re-examen del 2 al 20 de ene, las entregas del 1 al 31 de mar y los reenvíos del 5 al 20 de abr. Abre Courses y toca Timeline.'
+      }
     }
   ],
 
@@ -77,10 +103,13 @@ export const COURSE_DATA = {
       savedAt: '02 Dec, 06:15 pm',
       source: 'RM201 Study Guide: Experimental Design (Ch. 3)',
       answer: [
-        'Correlation means two measurements move together in a predictable pattern. Causation means a change in one variable directly produces a change in the other.',
-        'To claim causation you need temporal order, covariation, and control for confounding variables.'
+        'Correlation means two measurements move together in a simple pattern. Causation means one directly drives the other.',
+        'Check for outside factors before claiming one caused the other.'
       ],
-      plainRecap: 'Two things moving together is correlation. Proving one directly drives the other requires ruling out hidden outside factors.'
+      translations: {
+        ml: 'രണ്ടു കാര്യങ്ങൾ ഒരേ സമയം മാറുന്നത് Correlation; ഒന്ന് മറ്റൊന്നിന് നേരിട്ട് കാരണമാകുന്നത് Causation.',
+        es: 'Correlación es cambio conjunto; causalidad es cuando una variable provoca directamente a la otra.'
+      }
     },
     {
       id: 'doubt-2',
@@ -88,93 +117,12 @@ export const COURSE_DATA = {
       savedAt: '29 Nov, 10:40 am',
       source: 'PS101 Cognitive Psychology Notes (Unit 4)',
       answer: [
-        'Reviewing material across widening intervals strengthens memory consolidation far better than last-minute cramming.',
-        'Pair each review with active recall by answering chapter questions with your notes closed.'
+        'Short reviews spaced a few days apart build much stronger memory than cramming everything in one night.'
       ],
-      plainRecap: 'Test yourself in short sessions spaced a few days apart instead of rereading the whole textbook in one sitting.'
-    }
-  ],
-
-  dailyLessons: [
-    {
-      dayOffset: 0,
-      course: 'ST102',
-      title: 'Reading a Z-Score at a Glance',
-      summary: 'Understand how standard deviations place any exam score cleanly on a normal bell curve.',
-      english: [
-        'A z-score measures how many standard deviations a raw score sits above or below the class mean.',
-        '```text\nz = (Score - Mean) / Standard Deviation\n  -1 SD   0 (Mean)   +1 SD   +2 SD\n```',
-        'A z-score near 0 is right around average; +2 or higher puts a result near the top 2.5% of a normal distribution.'
-      ],
-      plainRecap: 'Positive z means above average, negative z means below average, and the number tells you how far in standard steps.'
-    },
-    {
-      dayOffset: -1,
-      course: 'PS101',
-      title: 'Working Memory vs. Long-Term Storage',
-      summary: 'See why chunking keeps your study buffer clear before moving concepts into long-term recall.',
-      english: [
-        'Working memory holds roughly 4 to 7 meaningful chunks for active problem solving over 15–30 seconds.',
-        '```text\nInput --> Working Memory (chunking) --> Long-Term Memory (rehearsal)\n```',
-        'Grouping formulas or lists into 3-item themes lets you recall complex topics without overloading focus.'
-      ],
-      plainRecap: 'Group facts into small meaningful chunks so your mind can store and retrieve them calmly during exams.'
-    },
-    {
-      dayOffset: -2,
-      course: 'RM201',
-      title: 'Spot Confounding Variables Fast',
-      summary: 'Learn the quick two-step check that protects experiments from misleading third factors.',
-      english: [
-        'A confound is any outside factor that varies alongside your independent variable and skews the outcome.',
-        'Ask two questions: Does this outside variable relate to the cause? Could it also drive the effect?',
-        'Random assignment balances hidden confounds evenly across control and treatment groups.'
-      ],
-      plainRecap: 'If another variable moves along with your test factor and affects the result, you have a confound to control.'
-    },
-    {
-      dayOffset: -3,
-      course: 'AW104',
-      title: 'Three-Sentence Exam Paragraph Frame',
-      summary: 'Structure long theory answers cleanly under strict exam time limits.',
-      english: [
-        'Start sentence 1 with the direct claim or definition, sentence 2 with the mechanism or theory evidence, and sentence 3 with one clear everyday example.',
-        'Examiners award marks rapidly when key terms appear in the opening line instead of buried at the end.'
-      ],
-      plainRecap: 'Claim first, reason second, short real-world example third.'
-    },
-    {
-      dayOffset: -4,
-      course: 'EC101',
-      title: 'Marginal Thinking in Everyday Choices',
-      summary: 'Compare decisions one extra step at a time instead of looking only at sunk totals.',
-      english: [
-        'Rational decisions compare marginal benefit against marginal cost for the very next unit of time or money spent.',
-        'Past sunk costs cannot be recovered and should not trap an extra hour of low-yield revision.'
-      ],
-      plainRecap: 'Decide based on what the next hour gains you, not on hours already spent.'
-    },
-    {
-      dayOffset: -5,
-      course: 'DA204',
-      title: 'Mean vs. Median on Skewed Data',
-      summary: 'Know when extreme outliers pull the average away from typical cases.',
-      english: [
-        'One extreme score pulls the arithmetic mean sharply, while the middle median stays steady.',
-        'In lab reports with income, reaction time, or outlier readings, report median alongside mean.'
-      ],
-      plainRecap: 'Use median alongside mean whenever one extreme outlier could distort the typical picture.'
-    },
-    {
-      dayOffset: -6,
-      course: 'PS101',
-      title: 'Why Retrieval Practice Beats Highlighting',
-      summary: 'Swap passive color highlighting for quick closed-book self-checks.',
-      english: [
-        'Highlighting creates fluency illusions because recognized sentences feel familiar even when unrecallable.',
-        'Writing a 3-bullet summary from a blank page forces neural retrieval and exposes weak links early.'
-      ],
-      plainRecap: 'Close the book and recall three points aloud before checking your notes.'
+      translations: {
+        ml: 'ദിവസങ്ങളുടെ ഇടവേളകളിൽ കുറച്ച് സമയം ആവർത്തിച്ച് പഠിക്കുന്നത് പരീക്ഷയ്ക്ക് ഓർമ്മശക്തി വർദ്ധിപ്പിക്കും.',
+        es: 'Repasar en sesiones cortas separadas por varios días fortalece mucho más la memoria que estudiar de golpe.'
+      }
     }
   ],
 
@@ -220,18 +168,18 @@ export const COURSE_DATA = {
       id: 'lib-year-1',
       title: 'Year 1 Study Materials',
       items: [
-        { id: 'lib-st102', code: 'ST102', title: 'Applied Statistics Study Guide & Z-Score Sheet', kind: 'Study Guide', summary: 'Step-by-step guide to normal distributions, z-scores, 95% confidence intervals, and one-sample t-tests. Includes three worked exam problems and a checklist for avoiding common rounding errors.' },
-        { id: 'lib-ps101', code: 'PS101', title: 'Cognitive Psychology Memory & Recall Notes', kind: 'Lecture Notes', summary: 'Covers working memory capacity, long-term encoding, retrieval cues, and why spaced repetition with active recall beats passive rereading.' },
-        { id: 'lib-ec101', code: 'EC101', title: 'Microeconomics Trade-offs & Demand Curves', kind: 'Summary PDF', summary: 'Concise definitions and everyday examples of scarcity, opportunity cost, marginal utility, elasticity, and market equilibrium.' },
-        { id: 'lib-aw104', code: 'AW104', title: 'Academic Writing Structure & Citation Rubric', kind: 'Exam Rubric', summary: 'How to frame a clear thesis statement, organize evidence paragraphs, avoid filler prose, and format APA citations accurately under exam timing.' }
+        { id: 'lib-st102', code: 'ST102', title: 'Applied Statistics Study Guide & Z-Score Sheet', kind: 'Study Guide', summary: 'Simple step-by-step guide to normal curves, z-scores, and confidence intervals with 3 solved examples.' },
+        { id: 'lib-ps101', code: 'PS101', title: 'Cognitive Psychology Memory & Recall Notes', kind: 'Lecture Notes', summary: 'Covers working memory chunks, long-term storage, and why short spaced reviews beat cramming.' },
+        { id: 'lib-ec101', code: 'EC101', title: 'Microeconomics Trade-offs & Demand Curves', kind: 'Summary PDF', summary: 'Short plain-English definitions and everyday examples of scarcity and opportunity cost.' },
+        { id: 'lib-aw104', code: 'AW104', title: 'Academic Writing Structure & Citation Rubric', kind: 'Exam Rubric', summary: 'Three-sentence answer structure and simple citation checklist for timed exams.' }
       ]
     },
     {
       id: 'lib-year-2',
       title: 'Year 2 Study Materials',
       items: [
-        { id: 'lib-rm201', code: 'RM201', title: 'Experimental Design & Correlation vs. Causation', kind: 'Study Guide', summary: 'Explains independent and dependent variables, random assignment, confounding variables, internal vs. external validity, and ethics review checklists.' },
-        { id: 'lib-da204', code: 'DA204', title: 'Data Analysis Practical Lab Walkthrough', kind: 'Lab Manual', summary: 'Checklist for cleaning tabular datasets, checking missing values, choosing clear summary charts, and writing plain-English findings.' }
+        { id: 'lib-rm201', code: 'RM201', title: 'Experimental Design & Correlation vs. Causation', kind: 'Study Guide', summary: 'Plain guide to independent variables, random groups, and spotting hidden outside factors.' },
+        { id: 'lib-da204', code: 'DA204', title: 'Data Analysis Practical Lab Walkthrough', kind: 'Lab Manual', summary: 'Step-by-step checklist for cleaning tables and choosing simple summary charts.' }
       ]
     }
   ],
