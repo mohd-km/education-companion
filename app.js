@@ -7,6 +7,8 @@ const STORAGE_DAILY_ENABLED = 'edu-companion-daily-enabled-v1';
 const STORAGE_READ_LESSONS = 'edu-companion-read-lessons-v1';
 const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
 
+const isStaticShowcase = window.parent !== window || location.hostname.endsWith('mohammed-km.in');
+
 const state = {
   tab: 'tutor',
   messages: [],
@@ -212,7 +214,7 @@ async function askTutor(question) {
   renderTutor();
 
   let reply = null;
-  try {
+  if (!isStaticShowcase) try {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -767,7 +769,7 @@ function init() {
     renderDailyLessonPanel();
     renderLibraryLessons(el('library-search').value.trim().toLowerCase());
     renderNotifications();
-    try {
+    if (!isStaticShowcase) try {
       await fetch('/api/lessons', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
