@@ -378,3 +378,72 @@ button, input, textarea, a { font-family: inherit; }
 .answer-reader-content h2 { font-family: var(--font-serif); font-size: 1.3rem; margin: 0 0 6px; }
 .answer-meta { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
 .answer-copy p { font-size: 14.5px; line-height: 1.65; margin: 0 0 10px; }
+
+/* V1.1 additions: voice input, audio playback, diagrams, daily lessons switch, degree heading, notification dismiss */
+.composer-actions { display: flex; align-items: center; gap: 6px; }
+.composer-mic {
+  width: 34px; height: 34px; padding: 0; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-surface);
+}
+.composer-mic[data-recording="true"] {
+  background: #FDF0ED; border-color: #D98272; color: #A63322;
+}
+.composer-voice-status { margin: 6px 0 0; font-size: 12px; color: var(--accent); min-height: 0; }
+.diagram-box {
+  margin: 8px 0; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg-surface-warm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.45; overflow-x: auto; color: var(--text-primary);
+}
+.progress-degree { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 6px; letter-spacing: 0.01em; }
+.daily-lesson-panel {
+  margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--bg-surface); box-shadow: var(--shadow-card); overflow: hidden;
+}
+.daily-lesson-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.daily-lesson-toggle-copy { min-width: 0; display: grid; gap: 2px; }
+.daily-lesson-switch-label { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.daily-lesson-switch-hint { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+.lesson-switch {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 40px; padding: 6px 2px; border: 0; background: transparent; cursor: pointer;
+}
+.lesson-switch-track {
+  display: inline-flex; align-items: center; width: 44px; height: 26px; padding: 3px;
+  border-radius: 999px; background: #C2B8A6; transition: background-color 0.2s ease;
+}
+.lesson-switch[aria-checked="true"] .lesson-switch-track { background: var(--accent); }
+.lesson-switch-thumb {
+  width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(22, 33, 29, 0.28); transition: transform 0.2s ease;
+}
+.lesson-switch[aria-checked="true"] .lesson-switch-thumb { transform: translateX(18px); }
+.daily-lesson-about {
+  padding: 10px 14px; border-top: 1px solid var(--border-soft);
+  background: var(--bg-surface-warm); font-size: 12.5px; line-height: 1.5; color: var(--text-secondary);
+}
+.daily-lesson-about p { margin: 0; }
+.daily-lesson-card {
+  padding: 12px 14px 14px; border-top: 1px solid var(--border-soft);
+  border-left: 3px solid var(--accent); background: #F4F9F7; display: grid; gap: 5px;
+}
+.daily-lesson-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.daily-lesson-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.daily-lesson-course { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--bg-tint); color: var(--accent); }
+.daily-lesson-title { margin: 0; font-family: var(--font-serif); font-size: 1.08rem; font-weight: 700; color: var(--text-primary); }
+.daily-lesson-summary { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+.daily-lesson-actions { margin-top: 4px; }
+.library-category-heading {
+  margin: 14px 0 8px; font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted);
+}
+.library-lesson { margin-bottom: 10px; }
+.dialog-header-actions { display: flex; align-items: center; gap: 6px; }
+.notif-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.notif-dismiss-btn {
+  border: 0; background: transparent; color: var(--text-muted); font-size: 16px; line-height: 1;
+  padding: 2px 6px; cursor: pointer; border-radius: 6px;
+}
+.notif-dismiss-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.notif-actions { margin-top: 8px; }
+.answer-reader-actions { display: flex; align-items: center; gap: 6px; }

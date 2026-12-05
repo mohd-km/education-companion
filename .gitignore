@@ -5,3 +5,4 @@ data/private/
 .DS_Store
 
 desktop.ini
+data/lessons-state.json

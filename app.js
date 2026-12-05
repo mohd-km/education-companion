@@ -3,6 +3,9 @@ import { COURSE_DATA } from './course-data.js';
 const STORAGE_TASKS = 'edu-companion-tasks-v1';
 const STORAGE_DOUBTS = 'edu-companion-doubts-v1';
 const STORAGE_OFFLINE = 'edu-companion-offline-v1';
+const STORAGE_DAILY_ENABLED = 'edu-companion-daily-enabled-v1';
+const STORAGE_READ_LESSONS = 'edu-companion-read-lessons-v1';
+const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
 
 const state = {
   tab: 'tutor',
@@ -10,8 +13,35 @@ const state = {
   attachedFile: null,
   doneTasks: new Set(),
   savedDoubts: [],
+  dailyEnabled: false,
+  readLessons: new Set(),
+  clearedNotifs: new Set(),
   readerItem: null,
+  speakingIdx: null,
+  recording: false,
+  recognition: null,
 };
+
+function isoForOffset(offsetDays = 0) {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + offsetDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatShortDate(iso) {
+  try {
+    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' }).format(new Date(iso + 'T00:00:00Z'));
+  } catch {
+    return iso;
+  }
+}
+
+function getDailyLessons() {
+  return (COURSE_DATA.dailyLessons || []).map(l => ({
+    ...l,
+    date: isoForOffset(l.dayOffset || 0)
+  }));
+}
 
 function loadState() {
   try {
@@ -32,6 +62,17 @@ function loadState() {
   } catch {
     state.savedDoubts = [...COURSE_DATA.initialSavedDoubts];
   }
+  try {
+    state.dailyEnabled = localStorage.getItem(STORAGE_DAILY_ENABLED) === 'true';
+  } catch {}
+  try {
+    const read = JSON.parse(localStorage.getItem(STORAGE_READ_LESSONS) || '[]');
+    if (Array.isArray(read)) state.readLessons = new Set(read.map(String));
+  } catch {}
+  try {
+    const cleared = JSON.parse(localStorage.getItem(STORAGE_CLEARED_NOTIFS) || '[]');
+    if (Array.isArray(cleared)) state.clearedNotifs = new Set(cleared.map(String));
+  } catch {}
 }
 
 function persistTasks() {
@@ -42,14 +83,66 @@ function persistDoubts() {
   try { localStorage.setItem(STORAGE_DOUBTS, JSON.stringify(state.savedDoubts)); } catch {}
 }
 
+function persistDailyEnabled() {
+  try { localStorage.setItem(STORAGE_DAILY_ENABLED, state.dailyEnabled ? 'true' : 'false'); } catch {}
+}
+
+function persistReadLessons() {
+  try { localStorage.setItem(STORAGE_READ_LESSONS, JSON.stringify([...state.readLessons].slice(-60))); } catch {}
+}
+
+function persistClearedNotifs() {
+  try { localStorage.setItem(STORAGE_CLEARED_NOTIFS, JSON.stringify([...state.clearedNotifs])); } catch {}
+}
+
 function el(id) { return document.getElementById(id); }
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function renderParagraphs(paragraphs) {
+  return (paragraphs || []).map(p => {
+    const trimmed = String(p || '').trim();
+    if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
+      const code = trimmed.replace(/^```[^\n]*\n?/, '').replace(/\n?```$/, '');
+      return `<pre class="diagram-box">${escapeHtml(code)}</pre>`;
+    }
+    return `<p>${escapeHtml(trimmed)}</p>`;
+  }).join('');
+}
+
+function stopSpeech() {
+  try { window.speechSynthesis?.cancel(); } catch {}
+  state.speakingIdx = null;
+  document.querySelectorAll('[data-listen-idx]').forEach(btn => { btn.textContent = 'Listen'; });
+  const readerListen = el('answer-reader-listen');
+  if (readerListen) readerListen.textContent = 'Listen';
+}
+
+function speakText(text, triggerEl, idx = 'reader') {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (triggerEl) triggerEl.textContent = 'Audio unsupported';
+    return;
+  }
+  const already = state.speakingIdx === idx;
+  stopSpeech();
+  if (already) return;
+  const clean = String(text || '').replace(/```[\s\S]*?```/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.rate = 0.94;
+  utter.onend = () => stopSpeech();
+  utter.onerror = () => stopSpeech();
+  state.speakingIdx = idx;
+  if (triggerEl) triggerEl.textContent = 'Stop';
+  synth.speak(utter);
+}
+
 function switchTab(tabName, subtarget) {
-  const valid = ['tutor', 'tasks', 'library'].includes(tabName) ? tabName : 'tutor';
+  const normalized = tabName === 'courses' ? 'tasks' : tabName;
+  const valid = ['tutor', 'tasks', 'library'].includes(normalized) ? normalized : 'tutor';
   state.tab = valid;
   for (const name of ['tutor', 'tasks', 'library']) {
     const btn = el(`tab-${name}`);
@@ -97,9 +190,9 @@ function matchLocalAnswer(question, attachmentName) {
       attachmentName
         ? `Attached "${attachmentName}". In local server mode with a Gemini or OpenAI key, Education Companion reads uploaded study pages and answers directly from them.`
         : 'I searched the sample degree notes and timeline for your question.',
-      'Try asking about correlation vs. causation, your Statistics assignment deadline, opportunity cost, spaced repetition, or upcoming exam dates. When you self-host this repo, drop your own Markdown notes into data/notes/ to ground every answer in your real syllabus.'
+      'Try asking about correlation vs. causation, exam registration dates, opportunity cost, or spaced repetition. Drop your own Markdown notes into data/notes/ when self-hosting.'
     ],
-    plainRecap: 'In demo mode, try any suggested question or ask about Statistics, Microeconomics, Cognitive Psychology, or upcoming exam dates.'
+    plainRecap: 'In demo mode, try any suggested question or ask about Statistics, Microeconomics, Cognitive Psychology, or registration windows.'
   };
 }
 
@@ -109,6 +202,7 @@ async function askTutor(question) {
   const userText = trimmed || `Please explain the attached file (${state.attachedFile.name}).`;
   const attachedName = state.attachedFile ? state.attachedFile.name : null;
 
+  stopSpeech();
   state.messages.push({ role: 'user', text: userText, attachment: attachedName });
   state.attachedFile = null;
   updateAttachmentUI();
@@ -159,74 +253,143 @@ function syncSendEnabled() {
   el('tutor-send-btn').disabled = !val && !state.attachedFile;
 }
 
-function saveDoubtItem(msg) {
-  const exists = state.savedDoubts.some(d => d.question.toLowerCase() === msg.question.toLowerCase());
-  if (!exists) {
-    const now = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
-    state.savedDoubts.unshift({
-      id: 'doubt-' + Date.now(),
-      question: msg.question,
-      savedAt: now,
-      source: msg.source,
-      answer: msg.answer,
-      plainRecap: msg.plainRecap
-    });
-    persistDoubts();
-    renderLibrary();
-  }
+function saveDoubtItem(item) {
+  const id = 'saved-' + Date.now();
+  const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  state.savedDoubts.unshift({
+    id,
+    question: item.question,
+    savedAt: stamp,
+    source: item.source,
+    answer: item.answer,
+    plainRecap: item.plainRecap || ''
+  });
+  persistDoubts();
+  renderLibrary(el('library-search').value);
 }
 
-function openReader({ title, meta, paragraphs, plainRecap, savableMsg }) {
-  state.readerItem = savableMsg || null;
-  el('answer-reader-question').textContent = title;
-  el('answer-reader-meta').textContent = meta || '';
+function openReader({ title, meta, paragraphs, plainRecap, savableMsg, askPrompt }) {
+  stopSpeech();
+  state.readerItem = savableMsg || {
+    question: title,
+    source: meta,
+    answer: paragraphs,
+    plainRecap: plainRecap || ''
+  };
+  el('answer-reader-title').textContent = title;
+  el('answer-reader-meta').textContent = meta;
   const body = el('answer-reader-body');
-  const html = paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('') +
-    (plainRecap ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(plainRecap)}</div>` : '');
-  body.innerHTML = html;
+  const recapHtml = plainRecap ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(plainRecap)}</div>` : '';
+  body.innerHTML = renderParagraphs(paragraphs) + recapHtml;
+
   const saveBtn = el('answer-reader-save');
-  saveBtn.hidden = !savableMsg;
   saveBtn.textContent = 'Save to Library';
+  saveBtn.hidden = !savableMsg;
+
+  const askBtn = el('answer-reader-ask');
+  if (askBtn) {
+    askBtn.hidden = !askPrompt;
+    askBtn.dataset.prompt = askPrompt || '';
+  }
   el('answer-reader').showModal();
 }
 
+function openLessonReader(lesson) {
+  if (!lesson) return;
+  if (lesson.date && !state.readLessons.has(lesson.date)) {
+    state.readLessons.add(lesson.date);
+    persistReadLessons();
+    renderNotifications();
+  }
+  openReader({
+    title: `${lesson.course} · ${lesson.title}`,
+    meta: `${formatShortDate(lesson.date)} · Daily Lesson`,
+    paragraphs: lesson.english,
+    plainRecap: lesson.plainRecap,
+    savableMsg: {
+      question: `${lesson.course} · ${lesson.title}`,
+      source: 'Daily Lesson',
+      answer: lesson.english,
+      plainRecap: lesson.plainRecap || ''
+    },
+    askPrompt: `Explain "${lesson.title}" (${lesson.course}) in simple words with an extra example.`
+  });
+}
+
+function renderDailyLessonPanel() {
+  const toggle = el('daily-lesson-toggle');
+  const hint = el('daily-lesson-switch-hint');
+  const card = el('daily-lesson-card');
+  const lessons = getDailyLessons();
+  const todayLesson = state.dailyEnabled ? lessons.find(l => l.dayOffset === 0) : null;
+
+  if (toggle) toggle.setAttribute('aria-checked', String(state.dailyEnabled));
+  if (hint) {
+    hint.textContent = state.dailyEnabled
+      ? 'On — today’s lesson card and reminders active'
+      : 'Paused — switch on to start daily cards and reminders';
+  }
+  if (!card || !todayLesson) {
+    if (card) card.hidden = true;
+    return;
+  }
+  el('daily-lesson-course').textContent = todayLesson.course;
+  el('daily-lesson-title').textContent = todayLesson.title;
+  el('daily-lesson-summary').textContent = todayLesson.summary;
+  card.hidden = false;
+}
+
 function renderTutor() {
-  const hasMsgs = state.messages.length > 0;
+  const empty = el('tutor-empty');
+  const log = el('tutor-messages');
+  const dock = el('tutor-dock');
+  const toolbar = el('tutor-toolbar');
   const form = el('tutor-form');
   const welcome = el('tutor-welcome');
-  const dock = el('tutor-dock');
+  const showRecap = el('simple-recap-toggle').checked;
 
-  el('tutor-empty').hidden = hasMsgs;
-  el('tutor-toolbar').hidden = !hasMsgs;
-  el('tutor-messages').hidden = !hasMsgs;
-  dock.hidden = !hasMsgs;
+  const hasChat = state.messages.length > 0;
+  empty.hidden = hasChat;
+  log.hidden = !hasChat;
+  dock.hidden = !hasChat;
+  toolbar.hidden = !hasChat;
 
-  if (hasMsgs) {
+  if (hasChat) {
     if (form.parentElement !== dock) dock.appendChild(form);
   } else {
     if (form.parentElement !== welcome) welcome.appendChild(form);
   }
 
-  const showRecap = el('simple-recap-toggle')?.checked;
-  const log = el('tutor-messages');
-  log.innerHTML = state.messages.map((m, idx) => {
-    if (m.role === 'user') {
-      return `<div class="chat-msg chat-msg--user">${escapeHtml(m.text)}</div>`;
+  renderDailyLessonPanel();
+
+  log.innerHTML = state.messages.map((msg, idx) => {
+    if (msg.role === 'user') {
+      return `<div class="chat-msg chat-msg--user">${escapeHtml(msg.text)}</div>`;
     }
-    const recap = showRecap && m.plainRecap
-      ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(m.plainRecap)}</div>`
+    const paragraphs = renderParagraphs(msg.answer);
+    const recap = showRecap && msg.plainRecap
+      ? `<div class="chat-recap"><strong>Plain recap</strong>${escapeHtml(msg.plainRecap)}</div>`
       : '';
     return `
       <div class="chat-msg chat-msg--tutor">
-        <span class="chat-source">${escapeHtml(m.source)}</span>
-        ${m.answer.map(p => `<p>${escapeHtml(p)}</p>`).join('')}
+        <span class="chat-source">${escapeHtml(msg.source)}</span>
+        ${paragraphs}
         ${recap}
         <div class="chat-actions">
+          <button type="button" class="btn btn--ghost btn--compact" data-listen-idx="${idx}">Listen</button>
           <button type="button" class="btn btn--secondary btn--compact" data-save-idx="${idx}">Save to Library</button>
           <button type="button" class="btn btn--ghost btn--compact" data-read-idx="${idx}">Open reader</button>
         </div>
       </div>`;
   }).join('');
+
+  log.querySelectorAll('[data-listen-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.listenIdx;
+      const msg = state.messages[Number(idx)];
+      if (msg) speakText(msg.answer.join(' '), btn, idx);
+    });
+  });
 
   log.querySelectorAll('[data-save-idx]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -237,6 +400,7 @@ function renderTutor() {
       }
     });
   });
+
   log.querySelectorAll('[data-read-idx]').forEach(btn => {
     btn.addEventListener('click', () => {
       const msg = state.messages[Number(btn.dataset.readIdx)];
@@ -263,9 +427,11 @@ function renderTasks() {
     }
   }
   const pct = totalCredits ? Math.round((earnedCredits / totalCredits) * 100) : 0;
+  const degreeTitle = COURSE_DATA.degreeName || COURSE_DATA.programTitle;
   el('tasks-progress').innerHTML = `
+    <div class="progress-degree">${escapeHtml(degreeTitle)}</div>
     <div class="progress-top">
-      <span class="progress-label">Degree credit progress</span>
+      <span class="progress-label">Progress</span>
       <span class="progress-value">${earnedCredits} / ${totalCredits} credits (${pct}%)</span>
     </div>
     <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -332,9 +498,41 @@ function openLibraryItemById(libId) {
   }
 }
 
+function renderLibraryLessons(q = '') {
+  const statusEl = el('library-lesson-status');
+  const countEl = el('library-lesson-count');
+  const listEl = el('library-lesson-list');
+  const lessons = state.dailyEnabled ? getDailyLessons() : [];
+  const filtered = lessons.filter(l => !q || l.title.toLowerCase().includes(q) || l.course.toLowerCase().includes(q));
+
+  countEl.textContent = state.dailyEnabled ? `${filtered.length} recent` : 'Paused';
+  if (!state.dailyEnabled) {
+    statusEl.textContent = 'Daily lessons are paused. Turn them on in Tutor to build your 7-day rolling list.';
+    statusEl.hidden = false;
+    listEl.innerHTML = '';
+    return;
+  }
+  statusEl.hidden = filtered.length > 0;
+  statusEl.textContent = filtered.length ? '' : 'No matching daily lessons in the last 7 days.';
+  listEl.innerHTML = filtered.map(l => `
+    <li>
+      <button type="button" class="saved-doubt-btn" data-lesson-date="${l.date}">
+        <span class="saved-doubt-q">${escapeHtml(l.title)}</span>
+        <span class="saved-doubt-meta">${escapeHtml(formatShortDate(l.date))} · ${escapeHtml(l.course)}</span>
+      </button>
+    </li>
+  `).join('');
+  listEl.querySelectorAll('[data-lesson-date]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lesson = lessons.find(x => x.date === btn.dataset.lessonDate);
+      if (lesson) openLessonReader(lesson);
+    });
+  });
+}
+
 function renderLibrary(query = '') {
   const q = query.trim().toLowerCase();
-  el('library-updated').textContent = COURSE_DATA.updatedLabel;
+  el('library-cat-degree').textContent = `Degree · ${COURSE_DATA.degreeName || COURSE_DATA.programTitle}`;
 
   const filteredDoubts = state.savedDoubts.filter(d => !q || d.question.toLowerCase().includes(q) || d.source.toLowerCase().includes(q));
   el('saved-doubts-count').textContent = `${filteredDoubts.length} saved`;
@@ -348,19 +546,29 @@ function renderLibrary(query = '') {
       </button>
     </li>
   `).join('');
+
   dList.querySelectorAll('[data-doubt-id]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const d = state.savedDoubts.find(x => x.id === btn.dataset.doubtId);
-      if (d) {
-        openReader({ title: d.question, meta: `${d.savedAt} · ${d.source}`, paragraphs: d.answer, plainRecap: d.plainRecap });
+      const found = state.savedDoubts.find(d => d.id === btn.dataset.doubtId);
+      if (found) {
+        openReader({
+          title: found.question,
+          meta: `${found.savedAt} · ${found.source}`,
+          paragraphs: found.answer,
+          plainRecap: found.plainRecap
+        });
       }
     });
   });
 
-  const libContainer = el('library-content');
-  libContainer.innerHTML = COURSE_DATA.libraryGroups.map((g, idx) => {
-    const items = g.items.filter(it => !q || `${it.code} ${it.title} ${it.kind} ${it.summary}`.toLowerCase().includes(q));
-    if (q && items.length === 0) return '';
+  renderLibraryLessons(q);
+
+  const lContainer = el('library-content');
+  lContainer.innerHTML = COURSE_DATA.libraryGroups.map((g, idx) => {
+    const items = g.items.filter(it =>
+      !q || it.code.toLowerCase().includes(q) || it.title.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q)
+    );
+    if (!items.length) return '';
     return `
       <details class="study-card" ${idx === 0 || q ? 'open' : ''}>
         <summary class="study-card-heading">
@@ -379,18 +587,20 @@ function renderLibrary(query = '') {
           `).join('')}
         </div>
       </details>`;
-  }).join('') || '<p class="study-empty">No matching study files.</p>';
+  }).join('');
 
-  libContainer.querySelectorAll('[data-open-lib]').forEach(btn => {
+  lContainer.querySelectorAll('[data-open-lib]').forEach(btn => {
     btn.addEventListener('click', () => openLibraryItemById(btn.dataset.openLib));
   });
 }
 
 function renderTimeline() {
-  el('timeline-content').innerHTML = COURSE_DATA.timeline.map(item => `
+  const container = el('timeline-content');
+  container.innerHTML = COURSE_DATA.timeline.map(item => `
     <div class="timeline-item">
       <div class="timeline-date">${escapeHtml(item.date)}</div>
       <div>
+        <span class="status-pill status-pill--${item.status}" style="margin-bottom:4px;">${item.status}</span>
         <div class="timeline-title">${escapeHtml(item.title)}</div>
         <div class="timeline-detail">${escapeHtml(item.detail)}</div>
       </div>
@@ -398,23 +608,120 @@ function renderTimeline() {
   `).join('');
 }
 
+function currentNotifications() {
+  const list = [...COURSE_DATA.notifications];
+  if (state.dailyEnabled) {
+    const todayLesson = getDailyLessons().find(l => l.dayOffset === 0);
+    if (todayLesson) {
+      list.unshift({
+        id: `lesson-morning-${todayLesson.date}`,
+        lessonDate: todayLesson.date,
+        title: `Morning Lesson · ${todayLesson.course}`,
+        detail: `${todayLesson.title} — ${todayLesson.summary}`
+      });
+      if (!state.readLessons.has(todayLesson.date)) {
+        list.splice(1, 0, {
+          id: `lesson-followup-${todayLesson.date}`,
+          lessonDate: todayLesson.date,
+          title: 'Afternoon follow-up · Daily Lesson',
+          detail: `${todayLesson.course}: Tap Open lesson to read, listen, or ask Tutor.`
+        });
+      }
+    }
+  }
+  return list.filter(n => !state.clearedNotifs.has(n.id));
+}
+
 function renderNotifications() {
+  const items = currentNotifications();
   const badge = el('notifications-badge');
-  badge.textContent = String(COURSE_DATA.notifications.length);
-  badge.hidden = COURSE_DATA.notifications.length === 0;
-  el('notifications-content').innerHTML = COURSE_DATA.notifications.map(n => `
+  const clearBtn = el('notifications-clear-btn');
+  badge.textContent = String(items.length);
+  badge.hidden = items.length === 0;
+  if (clearBtn) clearBtn.hidden = items.length === 0;
+
+  if (!items.length) {
+    el('notifications-content').innerHTML = '<p class="study-empty">No notifications right now.</p>';
+    return;
+  }
+
+  el('notifications-content').innerHTML = items.map(n => `
     <div class="notif-item">
-      <h3>${escapeHtml(n.title)}</h3>
+      <div class="notif-item-head">
+        <h3>${escapeHtml(n.title)}</h3>
+        <button type="button" class="notif-dismiss-btn" data-dismiss-id="${escapeHtml(n.id)}" aria-label="Dismiss notification">&times;</button>
+      </div>
       <p>${escapeHtml(n.detail)}</p>
+      ${n.lessonDate ? `<div class="notif-actions"><button type="button" class="btn btn--secondary btn--compact" data-open-notif-lesson="${escapeHtml(n.lessonDate)}">Open lesson</button></div>` : ''}
     </div>
   `).join('');
+
+  el('notifications-content').querySelectorAll('[data-dismiss-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.clearedNotifs.add(btn.dataset.dismissId);
+      persistClearedNotifs();
+      renderNotifications();
+    });
+  });
+
+  el('notifications-content').querySelectorAll('[data-open-notif-lesson]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      el('notifications-backdrop').hidden = true;
+      const lesson = getDailyLessons().find(l => l.date === btn.dataset.openNotifLesson);
+      if (lesson) openLessonReader(lesson);
+    });
+  });
+}
+
+function toggleVoiceInput() {
+  const status = el('tutor-voice-status');
+  const micBtn = el('tutor-mic-btn');
+  if (state.recording && state.recognition) {
+    try { state.recognition.stop(); } catch {}
+    state.recording = false;
+    micBtn.dataset.recording = 'false';
+    micBtn.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    const input = el('tutor-input');
+    input.value = 'Explain spaced repetition with a quick exam example';
+    syncSendEnabled();
+    status.textContent = 'Browser mic API unavailable here — inserted a sample spoken prompt to try.';
+    setTimeout(() => { status.textContent = ''; }, 3200);
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  state.recognition = rec;
+  state.recording = true;
+  micBtn.dataset.recording = 'true';
+  micBtn.setAttribute('aria-pressed', 'true');
+  status.textContent = 'Listening… speak your study question';
+  rec.onresult = event => {
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+    if (transcript) {
+      const input = el('tutor-input');
+      input.value = input.value ? `${input.value.trim()} ${transcript}` : transcript;
+      syncSendEnabled();
+    }
+  };
+  rec.onerror = () => { status.textContent = 'Could not capture audio. Try typing or check mic permission.'; };
+  rec.onend = () => {
+    state.recording = false;
+    micBtn.dataset.recording = 'false';
+    micBtn.setAttribute('aria-pressed', 'false');
+    if (status.textContent.startsWith('Listening')) status.textContent = '';
+  };
+  rec.start();
 }
 
 function init() {
   loadState();
   el('program-badge').textContent = `${COURSE_DATA.programTitle} · ${COURSE_DATA.subtitle}`;
 
-  // Suggested questions
   const sList = el('suggested-list');
   sList.innerHTML = COURSE_DATA.suggestedQuestions.map(q => `
     <li><button type="button" class="suggested-btn">${escapeHtml(q)}</button></li>
@@ -423,10 +730,10 @@ function init() {
     btn.addEventListener('click', () => askTutor(btn.textContent));
   });
 
-  // Tab switching & hash routing
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      location.hash = '#' + btn.dataset.tab;
+      const hashName = btn.dataset.tab === 'tasks' ? 'courses' : btn.dataset.tab;
+      location.hash = '#' + hashName;
       switchTab(btn.dataset.tab);
     });
   });
@@ -435,7 +742,6 @@ function init() {
     switchTab(parts[0] || 'tutor', parts[1]);
   });
 
-  // Composer events
   el('tutor-input').addEventListener('input', syncSendEnabled);
   el('tutor-input').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -448,12 +754,33 @@ function init() {
     askTutor(el('tutor-input').value);
   });
   el('tutor-clear-btn').addEventListener('click', () => {
+    stopSpeech();
     state.messages = [];
     renderTutor();
   });
   el('simple-recap-toggle').addEventListener('change', renderTutor);
+  el('tutor-mic-btn')?.addEventListener('click', toggleVoiceInput);
 
-  // Attachment menu
+  el('daily-lesson-toggle')?.addEventListener('click', async () => {
+    state.dailyEnabled = !state.dailyEnabled;
+    persistDailyEnabled();
+    renderDailyLessonPanel();
+    renderLibraryLessons(el('library-search').value.trim().toLowerCase());
+    renderNotifications();
+    try {
+      await fetch('/api/lessons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: state.dailyEnabled })
+      });
+    } catch {}
+  });
+
+  el('daily-lesson-open')?.addEventListener('click', () => {
+    const todayLesson = getDailyLessons().find(l => l.dayOffset === 0);
+    if (todayLesson) openLessonReader(todayLesson);
+  });
+
   el('tutor-attach-btn').addEventListener('click', () => {
     const menu = el('tutor-attach-choices');
     const open = menu.hidden;
@@ -481,7 +808,6 @@ function init() {
     updateAttachmentUI();
   });
 
-  // Header utilities
   el('refresh-btn').addEventListener('click', () => {
     const btn = el('refresh-btn');
     btn.classList.add('is-spinning');
@@ -491,6 +817,11 @@ function init() {
   });
   el('notifications-btn').addEventListener('click', () => { el('notifications-backdrop').hidden = false; });
   el('notifications-close-btn').addEventListener('click', () => { el('notifications-backdrop').hidden = true; });
+  el('notifications-clear-btn')?.addEventListener('click', () => {
+    for (const n of currentNotifications()) state.clearedNotifs.add(n.id);
+    persistClearedNotifs();
+    renderNotifications();
+  });
   el('notifications-backdrop').addEventListener('click', e => {
     if (e.target === el('notifications-backdrop')) el('notifications-backdrop').hidden = true;
   });
@@ -516,7 +847,19 @@ function init() {
 
   el('timeline-open').addEventListener('click', () => { renderTimeline(); el('timeline-dialog').showModal(); });
   el('timeline-close').addEventListener('click', () => el('timeline-dialog').close());
-  el('answer-reader-close').addEventListener('click', () => el('answer-reader').close());
+  el('answer-reader-close').addEventListener('click', () => { stopSpeech(); el('answer-reader').close(); });
+  el('answer-reader-listen')?.addEventListener('click', e => {
+    if (!state.readerItem) return;
+    speakText((state.readerItem.answer || []).join(' '), e.currentTarget, 'reader');
+  });
+  el('answer-reader-ask')?.addEventListener('click', e => {
+    const promptText = e.currentTarget.dataset.prompt || '';
+    stopSpeech();
+    el('answer-reader').close();
+    location.hash = '#tutor';
+    switchTab('tutor');
+    if (promptText) void askTutor(promptText);
+  });
   el('answer-reader-save').addEventListener('click', () => {
     if (state.readerItem) {
       saveDoubtItem(state.readerItem);
