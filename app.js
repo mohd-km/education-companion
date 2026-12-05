@@ -328,8 +328,8 @@ function renderDailyLessonPanel() {
   if (toggle) toggle.setAttribute('aria-checked', String(state.dailyEnabled));
   if (hint) {
     hint.textContent = state.dailyEnabled
-      ? 'On — today’s lesson card and reminders active'
-      : 'Paused — switch on to start daily cards and reminders';
+      ? 'On: today’s lesson card and reminders active'
+      : 'Paused: switch on to start daily cards and reminders';
   }
   if (!card || !todayLesson) {
     if (card) card.hidden = true;
@@ -619,7 +619,7 @@ function currentNotifications() {
         id: `lesson-morning-${todayLesson.date}`,
         lessonDate: todayLesson.date,
         title: `Morning Lesson · ${todayLesson.course}`,
-        detail: `${todayLesson.title} — ${todayLesson.summary}`
+        detail: `${todayLesson.title}: ${todayLesson.summary}`
       });
       if (!state.readLessons.has(todayLesson.date)) {
         list.splice(1, 0, {
@@ -690,7 +690,7 @@ function toggleVoiceInput() {
     const input = el('tutor-input');
     input.value = 'Explain spaced repetition with a quick exam example';
     syncSendEnabled();
-    status.textContent = 'Browser mic API unavailable here — inserted a sample spoken prompt to try.';
+    status.textContent = 'Browser mic API unavailable here: inserted a sample spoken prompt to try.';
     setTimeout(() => { status.textContent = ''; }, 3200);
     return;
   }
