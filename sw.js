@@ -1,5 +1,5 @@
-const CACHE = 'edu-companion-v2';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './course-data.js', './icon.svg'];
+const CACHE = 'edu-companion-v3';
+const ASSETS = ['./', './index.html', './styles.css?v=3', './app.js?v=3', './course-data.js', './icon.svg', './icon-lesson.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

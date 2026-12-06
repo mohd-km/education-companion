@@ -11,7 +11,7 @@
   <title>Education Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -167,48 +167,42 @@
                   <p id="tutor-voice-status" class="composer-voice-status" role="status"></p>
                 </div>
               </form>
+              <button type="button" id="welcome-daily-jump" class="welcome-daily-jump">
+                <span class="welcome-daily-jump-copy">
+                  <span class="welcome-daily-jump-title">Daily lessons</span>
+                  <span id="welcome-daily-jump-sub" class="welcome-daily-jump-sub">Short morning study topic &amp; reminders — view below</span>
+                </span>
+                <span class="welcome-daily-jump-arrow" aria-hidden="true">↓</span>
+              </button>
             </div>
-
-            <section id="daily-lesson-panel" class="daily-lesson-panel" aria-labelledby="daily-lesson-switch-label">
-              <div class="daily-lesson-bar">
-                <div class="daily-lesson-toggle-copy">
-                  <span id="daily-lesson-switch-label" class="daily-lesson-switch-label">Daily lessons</span>
-                  <span id="daily-lesson-switch-hint" class="daily-lesson-switch-hint">Paused: switch on to start daily cards and reminders</span>
-                </div>
-                <button
-                  type="button"
-                  id="daily-lesson-toggle"
-                  class="lesson-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-labelledby="daily-lesson-switch-label"
-                  aria-describedby="daily-lesson-switch-hint"
-                >
-                  <span class="lesson-switch-track" aria-hidden="true">
-                    <span class="lesson-switch-thumb"></span>
-                  </span>
-                </button>
-              </div>
-
-              <div id="daily-lesson-about" class="daily-lesson-about"></div>
-
-              <div id="daily-lesson-card" class="daily-lesson-card" aria-labelledby="daily-lesson-title" hidden>
-                <div class="daily-lesson-meta">
-                  <span class="daily-lesson-kicker">Today’s Lesson</span>
-                  <span id="daily-lesson-course" class="daily-lesson-course"></span>
-                </div>
-                <h2 id="daily-lesson-title" class="daily-lesson-title"></h2>
-                <p id="daily-lesson-summary" class="daily-lesson-summary"></p>
-                <div class="daily-lesson-actions">
-                  <button type="button" id="daily-lesson-open" class="btn btn--secondary btn--compact">Open lesson</button>
-                  <button type="button" id="daily-lesson-listen" class="btn btn--ghost btn--compact">Listen</button>
-                </div>
-              </div>
-            </section>
 
             <section class="suggested-section" aria-labelledby="suggested-heading">
               <h2 id="suggested-heading" class="suggested-heading">Suggested questions</h2>
               <ul id="suggested-list" class="suggested-list"></ul>
+            </section>
+
+            <section id="daily-lesson-panel" class="daily-lesson-panel" aria-labelledby="daily-lesson-heading">
+              <div class="daily-lesson-top">
+                <div class="daily-lesson-header">
+                  <img class="daily-lesson-logo" src="icon-lesson.svg" alt="" width="44" height="44">
+                  <a class="tutor-history-link daily-lesson-history-link" href="#library/lesson">View saved daily lessons</a>
+                </div>
+                <h2 id="daily-lesson-heading" class="daily-lesson-heading">Daily lessons</h2>
+                <div id="daily-lesson-about" class="daily-lesson-about"></div>
+
+                <div id="daily-lesson-card" class="daily-lesson-card" aria-labelledby="daily-lesson-title" hidden>
+                  <div class="daily-lesson-meta">
+                    <span class="daily-lesson-kicker">Today’s Lesson</span>
+                    <span id="daily-lesson-course" class="daily-lesson-course"></span>
+                  </div>
+                  <h3 id="daily-lesson-title" class="daily-lesson-title"></h3>
+                  <p id="daily-lesson-summary" class="daily-lesson-summary"></p>
+                  <div class="daily-lesson-actions">
+                    <button type="button" id="daily-lesson-open" class="btn btn--secondary btn--compact">Open lesson</button>
+                    <button type="button" id="daily-lesson-listen" class="btn btn--ghost btn--compact">Listen</button>
+                  </div>
+                </div>
+              </div>
             </section>
           </div>
 
@@ -261,7 +255,7 @@
 
         <details id="library-lesson" class="study-card library-lesson">
           <summary class="study-card-heading">
-            <span class="study-card-title">Lesson (Last 7 days)</span>
+            <span class="study-card-title">Lessons</span>
             <span class="study-card-count" id="library-lesson-count"></span>
           </summary>
           <div class="study-card-content">
@@ -309,15 +303,6 @@
     </div>
   </dialog>
 
-  <!-- COLLAPSE DIALOG -->
-  <dialog class="action-dialog" id="collapse-dialog" aria-labelledby="collapse-title">
-    <h2 id="collapse-title">Close open sections?</h2>
-    <p>This collapses expanded cards on this tab so you can scan from the top.</p>
-    <form method="dialog" class="action-dialog-buttons">
-      <button class="btn btn--secondary btn--compact" value="cancel">Cancel</button>
-      <button class="btn btn--primary btn--compact" value="confirm">Close sections</button>
-    </form>
-  </dialog>
 
   <!-- TIMELINE DIALOG -->
   <dialog id="timeline-dialog" class="timeline-dialog" aria-labelledby="timeline-title">
@@ -352,6 +337,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

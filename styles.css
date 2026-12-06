@@ -209,17 +209,96 @@ button, input, textarea, a { font-family: inherit; }
 .composer-send { padding: 7px 14px; font-size: 13px; }
 
 /* Suggested questions */
-.suggested-section { margin-top: 16px; }
-.suggested-heading { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
-.suggested-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.suggested-btn {
-  width: 100%; text-align: left;
-  padding: 11px 13px; border-radius: var(--radius-md);
-  border: 1px solid var(--border); background: var(--bg-surface);
-  color: var(--text-primary); font-size: 13.5px; line-height: 1.4;
-  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+.welcome-daily-jump {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #C5DDD4;
+  border-radius: var(--radius-md);
+  background: var(--bg-tint);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.suggested-btn:hover { border-color: var(--accent); background: #FAFDFB; }
+.welcome-daily-jump:hover { background: #DCEBE6; border-color: var(--accent); }
+.welcome-daily-jump-copy { min-width: 0; display: grid; gap: 1px; }
+.welcome-daily-jump-title { font-size: 13.5px; font-weight: 700; color: var(--accent); line-height: 1.25; }
+.welcome-daily-jump-sub { font-size: 12px; color: var(--text-secondary); line-height: 1.35; }
+.welcome-daily-jump-arrow {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid #C5DDD4;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.suggested-section { margin-top: 18px; }
+.suggested-heading { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+.suggested-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.suggested-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.suggested-item:hover { border-color: var(--accent); background: #FAFDFB; }
+.suggested-text {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.suggestion-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.suggestion-rate {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-tint);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.suggestion-accept[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.suggestion-dismiss {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.suggestion-dismiss:hover { background: var(--bg-subtle); color: var(--text-primary); }
 
 /* Chat log */
 .chat-log { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
@@ -397,35 +476,62 @@ button, input, textarea, a { font-family: inherit; }
 }
 .progress-degree { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 6px; letter-spacing: 0.01em; }
 .daily-lesson-panel {
-  margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--bg-surface); box-shadow: var(--shadow-card); overflow: hidden;
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-warm) 100%);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
-.daily-lesson-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
-.daily-lesson-toggle-copy { min-width: 0; display: grid; gap: 2px; }
-.daily-lesson-switch-label { font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.daily-lesson-switch-hint { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
-.lesson-switch {
-  flex: none; display: inline-flex; align-items: center; justify-content: center;
-  min-width: 48px; min-height: 40px; padding: 6px 2px; border: 0; background: transparent; cursor: pointer;
+.daily-lesson-top { padding: 16px; }
+.daily-lesson-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
 }
-.lesson-switch-track {
-  display: inline-flex; align-items: center; width: 44px; height: 26px; padding: 3px;
-  border-radius: 999px; background: #C2B8A6; transition: background-color 0.2s ease;
+.daily-lesson-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(22, 33, 29, 0.08);
 }
-.lesson-switch[aria-checked="true"] .lesson-switch-track { background: var(--accent); }
-.lesson-switch-thumb {
-  width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(22, 33, 29, 0.28); transition: transform 0.2s ease;
+.daily-lesson-heading {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
 }
-.lesson-switch[aria-checked="true"] .lesson-switch-thumb { transform: translateX(18px); }
+@media (max-width: 400px) {
+  .daily-lesson-history-link {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
 .daily-lesson-about {
-  padding: 10px 14px; border-top: 1px solid var(--border-soft);
-  background: var(--bg-surface-warm); font-size: 12.5px; line-height: 1.5; color: var(--text-secondary);
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
 .daily-lesson-about p { margin: 0; }
 .daily-lesson-card {
-  padding: 12px 14px 14px; border-top: 1px solid var(--border-soft);
-  border-left: 3px solid var(--accent); background: #F4F9F7; display: grid; gap: 5px;
+  margin-top: 14px;
+  padding: 12px 14px 14px;
+  border: 1px solid #C5DDD4;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: #F4F9F7;
+  display: grid;
+  gap: 5px;
 }
 .daily-lesson-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .daily-lesson-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }

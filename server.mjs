@@ -175,6 +175,18 @@ export function createAppServer() {
           res.end(JSON.stringify(llmReply));
           return;
         }
+        const dl = readLessonsDb();
+        const qLow = String(question || '').toLowerCase();
+        const matchedLesson = (dl.lessons || []).find(l => l?.title && qLow.includes(l.title.toLowerCase()));
+        if (matchedLesson) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({
+            source: 'Daily Lessons (data/daily-lessons.json)',
+            answer: Array.isArray(matchedLesson.english) ? matchedLesson.english : [matchedLesson.summary || matchedLesson.title],
+            translations: matchedLesson.translations || {}
+          }));
+          return;
+        }
         const localMatch = searchNotes(question, notes);
         if (localMatch) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });

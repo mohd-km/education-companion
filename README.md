@@ -22,7 +22,7 @@ flowchart LR
 
 ### Tutor tab
 - **Multilingual Basic-English Tutor:** Designed for learners starting out in English. Pick your study language (`Simple English + Malayalam`, `Simple English + Spanish`, or `Simple English only`), ask by typing or tapping the voice **Mic** button, view inline ASCII concept diagrams, and tap **Listen** for spoken audio playback.
-- **Toggleable Daily Lessons (`data/daily-lessons.json`):** Flip the **Daily lessons** slider switch on the Tutor home screen (with a clear bilingual description right underneath) to turn on daily morning topics and reminders. Open today's card directly, tap **Listen** for spoken audio, or tap **Ask Tutor** inside the reader for follow-up doubts. Anyone self-hosting can simply drop their own syllabus-aligned topics into `data/daily-lessons.json`.
+- **Daily Lessons (`data/daily-lessons.json`):** Enabled automatically via `data/daily-lessons.json` (`"enabled": true` / `false` controlled on the backend), featuring a quick **Daily lessons** jump button inside the Tutor card, Suggested questions tailored to today's topic (tapping the text or `✓` fills the question input and scrolls back up), **View saved daily lessons** shortcut (`#library/lesson`), **Listen** audio playback, and **Ask Tutor** follow-up doubts.
 - **View Past Doubts & Full-Screen Reader:** Save any answer to revisit in a clean distraction-free reader before exams.
 
 ### Courses tab (instead of generic Tasks)
@@ -31,7 +31,7 @@ flowchart LR
 - **Full Chronological Timeline:** Tap **Timeline** to view exam dates alongside exam registration, re-exam registration, assignment/tutorial submission, and resubmission windows.
 
 ### Library tab
-- **Categorized Separation:** Keeps **General** (**Tutor** saved doubts and the rolling 7-day **Daily Lesson** history) cleanly separate from your active **Course** folders (`Course · <name>`).
+- **Categorized Separation:** Keeps **General** (**Tutor** saved doubts and **Lessons** history) cleanly separate from your active **Course** folders (`Course · <name>`), with instant one-tap **Collapse all** (no confirmation popup).
 - **Instant Search, Notifications & Offline Copy:** Filter guides, lessons, and saved doubts in one search bar; clear all or dismiss individual notifications with live header badge sync; and store a 7-day offline copy in the browser.
 
 ## Run locally in 30 seconds

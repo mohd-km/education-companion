@@ -1,6 +1,6 @@
 {
-  "enabled": false,
-  "description": "Drop your own syllabus-aligned daily lessons here (use 'date': 'YYYY-MM-DD' or 'dayOffset': 0..-6). Toggle Daily lessons in Tutor to activate.",
+  "enabled": true,
+  "description": "Drop your own syllabus-aligned daily lessons here (use 'date': 'YYYY-MM-DD' or 'dayOffset': 0..-6). Toggle 'enabled' here or via POST /api/lessons.",
   "lessons": [
     {
       "dayOffset": 0,

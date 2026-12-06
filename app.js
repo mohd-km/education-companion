@@ -3,7 +3,6 @@ import { COURSE_DATA } from './course-data.js';
 const STORAGE_TASKS = 'edu-companion-tasks-v1';
 const STORAGE_DOUBTS = 'edu-companion-doubts-v1';
 const STORAGE_OFFLINE = 'edu-companion-offline-v1';
-const STORAGE_DAILY_ENABLED = 'edu-companion-daily-enabled-v1';
 const STORAGE_READ_LESSONS = 'edu-companion-read-lessons-v1';
 const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
 const STORAGE_LANG = 'edu-companion-lang-v1';
@@ -17,7 +16,7 @@ const state = {
   attachedFile: null,
   doneTasks: new Set(),
   savedDoubts: [],
-  dailyEnabled: false,
+  dailyEnabled: true,
   dailyLessons: [],
   readLessons: new Set(),
   clearedNotifs: new Set(),
@@ -67,6 +66,7 @@ async function loadDailyLessonsDatabase() {
     const raw = await fetch('./data/daily-lessons.json');
     if (raw.ok) {
       const parsed = await raw.json();
+      if (typeof parsed.enabled === 'boolean') state.dailyEnabled = parsed.enabled;
       if (Array.isArray(parsed.lessons) && parsed.lessons.length) {
         state.dailyLessons = normalizeLessons(parsed.lessons);
         return;
@@ -103,9 +103,6 @@ function loadState() {
   } catch {
     state.savedDoubts = [...COURSE_DATA.initialSavedDoubts];
   }
-  try {
-    state.dailyEnabled = localStorage.getItem(STORAGE_DAILY_ENABLED) === 'true';
-  } catch {}
   try {
     const savedLang = localStorage.getItem(STORAGE_LANG);
     if (savedLang && ['ml', 'es', 'en'].includes(savedLang)) state.lang = savedLang;
@@ -200,8 +197,8 @@ function switchTab(tabName, subtarget) {
   }
   const collapseBtn = el('collapse-all');
   if (collapseBtn) collapseBtn.hidden = valid === 'tutor';
-  if (valid === 'library' && subtarget === 'tutor') {
-    const card = el('library-tutor');
+  if (valid === 'library' && (subtarget === 'tutor' || subtarget === 'lesson')) {
+    const card = el(subtarget === 'lesson' ? 'library-lesson' : 'library-tutor');
     if (card) {
       card.open = true;
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -211,6 +208,20 @@ function switchTab(tabName, subtarget) {
 
 function matchLocalAnswer(question, attachmentName) {
   const q = question.toLowerCase();
+  for (const lesson of state.dailyLessons) {
+    if (lesson?.title && (q.includes(lesson.title.toLowerCase()) || (lesson.course && q.includes(lesson.course.toLowerCase()) && q.includes('daily lesson')))) {
+      const answer = Array.isArray(lesson.english) ? [...lesson.english] : [lesson.summary || lesson.title];
+      if (attachmentName) {
+        answer.unshift(`Attached file noted: ${attachmentName}.`);
+      }
+      return {
+        title: `${lesson.course}: ${lesson.title}`,
+        source: 'Daily Lessons (data/daily-lessons.json)',
+        answer,
+        translations: lesson.translations || {}
+      };
+    }
+  }
   let best = null;
   let bestScore = 0;
   for (const entry of COURSE_DATA.knowledgeBase) {
@@ -368,19 +379,104 @@ function openLessonReader(lesson) {
   });
 }
 
+let dismissedSuggestions = new Set();
+let helpfulSuggestions = new Set();
+
+function dailyLessonQuestionBank() {
+  const lessons = getDailyLessons();
+  const todayLesson = state.dailyEnabled ? (lessons.find(l => l.dayOffset === 0) || lessons[0]) : null;
+  if (!todayLesson?.title) return COURSE_DATA.suggestedQuestions || [];
+  const course = todayLesson.course ? `${todayLesson.course}: ` : '';
+  const title = todayLesson.title;
+  return [
+    `Explain today’s daily lesson (${course}${title}) in simple words.`,
+    `Give a real-life example for ${title}.`,
+    `How could ${title} (${todayLesson.course || 'course'}) be asked in an exam?`,
+    `Quiz me with 3 short questions on ${title}.`,
+    `Summarize ${title} in 5 easy points for quick revision.`
+  ];
+}
+
+function fillTutorInput(question) {
+  const input = el('tutor-input');
+  if (!input) return;
+  input.value = question;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  syncSendEnabled();
+  const welcome = el('tutor-welcome');
+  if (welcome) {
+    const top = Math.max(0, welcome.getBoundingClientRect().top + window.scrollY - 108);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  input.focus({ preventScroll: true });
+}
+
+function renderSuggestions() {
+  const sList = el('suggested-list');
+  if (!sList) return;
+  const bank = dailyLessonQuestionBank();
+  const picks = bank.filter(q => !dismissedSuggestions.has(q)).slice(0, 3);
+  if (!picks.length) {
+    dismissedSuggestions.clear();
+    picks.push(...bank.slice(0, 3));
+  }
+  sList.innerHTML = '';
+  for (const question of picks) {
+    const item = document.createElement('li');
+    item.className = 'suggested-item';
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.className = 'suggested-text';
+    choose.textContent = question;
+    choose.addEventListener('click', () => fillTutorInput(question));
+
+    const actions = document.createElement('div');
+    actions.className = 'suggestion-actions';
+    const useful = document.createElement('button');
+    useful.type = 'button';
+    useful.className = 'suggestion-rate suggestion-accept';
+    useful.textContent = '✓';
+    useful.title = 'Use question';
+    useful.setAttribute('aria-label', 'Use question: ' + question);
+    useful.setAttribute('aria-pressed', String(helpfulSuggestions.has(question)));
+    useful.addEventListener('click', () => {
+      helpfulSuggestions.add(question);
+      useful.setAttribute('aria-pressed', 'true');
+      fillTutorInput(question);
+    });
+
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'suggestion-rate suggestion-dismiss';
+    dismiss.textContent = '×';
+    dismiss.title = 'Dismiss';
+    dismiss.setAttribute('aria-label', 'Dismiss: ' + question);
+    dismiss.addEventListener('click', () => {
+      dismissedSuggestions.add(question);
+      renderSuggestions();
+    });
+
+    item.addEventListener('click', e => {
+      if (!e.target.closest('.suggestion-actions, button')) fillTutorInput(question);
+    });
+    actions.append(useful, dismiss);
+    item.append(choose, actions);
+    sList.append(item);
+  }
+}
+
 function renderDailyLessonPanel() {
-  const toggle = el('daily-lesson-toggle');
-  const hint = el('daily-lesson-switch-hint');
   const about = el('daily-lesson-about');
   const card = el('daily-lesson-card');
+  const jumpSub = el('welcome-daily-jump-sub');
   const lessons = getDailyLessons();
   const todayLesson = state.dailyEnabled ? (lessons.find(l => l.dayOffset === 0) || lessons[0]) : null;
 
-  if (toggle) toggle.setAttribute('aria-checked', String(state.dailyEnabled));
-  if (hint) {
-    hint.textContent = state.dailyEnabled
-      ? 'On: today’s lesson card and reminders active'
-      : 'Paused: switch on to start daily cards and reminders';
+  if (jumpSub) {
+    jumpSub.textContent = todayLesson?.title
+      ? `Today: ${todayLesson.title}`
+      : 'Short morning study topic & reminders — view below';
   }
   if (about) {
     const intro = COURSE_DATA.dailyLessonIntro;
@@ -391,12 +487,14 @@ function renderDailyLessonPanel() {
   }
   if (!card || !todayLesson) {
     if (card) card.hidden = true;
+    renderSuggestions();
     return;
   }
   el('daily-lesson-course').textContent = todayLesson.course;
   el('daily-lesson-title').textContent = todayLesson.title;
   el('daily-lesson-summary').textContent = todayLesson.summary;
   card.hidden = false;
+  renderSuggestions();
 }
 
 function renderTutor() {
@@ -566,13 +664,13 @@ function renderLibraryLessons(q = '') {
 
   countEl.textContent = state.dailyEnabled ? `${filtered.length} recent` : 'Paused';
   if (!state.dailyEnabled) {
-    statusEl.textContent = 'Daily lessons are paused. Turn them on in Tutor to build your 7-day rolling list from data/daily-lessons.json.';
+    statusEl.textContent = 'Daily lessons are currently turned off in data/daily-lessons.json.';
     statusEl.hidden = false;
     listEl.innerHTML = '';
     return;
   }
   statusEl.hidden = filtered.length > 0;
-  statusEl.textContent = filtered.length ? '' : 'No matching daily lessons in the last 7 days.';
+  statusEl.textContent = filtered.length ? '' : 'No daily lessons yet.';
   listEl.innerHTML = filtered.map(l => `
     <li>
       <button type="button" class="saved-doubt-btn" data-lesson-date="${l.date}">
@@ -625,7 +723,8 @@ function renderLibrary(query = '') {
   const lContainer = el('library-content');
   lContainer.innerHTML = COURSE_DATA.libraryGroups.map((g, idx) => {
     const items = g.items.filter(it =>
-      !q || it.code.toLowerCase().includes(q) || it.title.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q)
+      !/^textbook/i.test(it.kind || '') &&
+      (!q || it.code.toLowerCase().includes(q) || it.title.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q))
     );
     if (!items.length) return '';
     return `
@@ -798,12 +897,13 @@ async function init() {
     });
   }
 
-  const sList = el('suggested-list');
-  sList.innerHTML = COURSE_DATA.suggestedQuestions.map(q => `
-    <li><button type="button" class="suggested-btn">${escapeHtml(q)}</button></li>
-  `).join('');
-  sList.querySelectorAll('.suggested-btn').forEach(btn => {
-    btn.addEventListener('click', () => askTutor(btn.textContent));
+  renderSuggestions();
+  el('welcome-daily-jump')?.addEventListener('click', () => {
+    const panel = el('daily-lesson-panel');
+    if (!panel) return;
+    const top = Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 108);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
   });
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -836,20 +936,7 @@ async function init() {
   });
   el('tutor-mic-btn')?.addEventListener('click', toggleVoiceInput);
 
-  el('daily-lesson-toggle')?.addEventListener('click', async () => {
-    state.dailyEnabled = !state.dailyEnabled;
-    persistDailyEnabled();
-    renderDailyLessonPanel();
-    renderLibraryLessons(el('library-search').value.trim().toLowerCase());
-    renderNotifications();
-    if (!isStaticShowcase) try {
-      await fetch('/api/lessons', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: state.dailyEnabled })
-      });
-    } catch {}
-  });
+
 
   el('daily-lesson-open')?.addEventListener('click', () => {
     const lessons = getDailyLessons();
@@ -922,11 +1009,9 @@ async function init() {
     el('offline-status').textContent = `Saved offline (${stamp}).`;
   });
 
-  el('collapse-all').addEventListener('click', () => el('collapse-dialog').showModal());
-  el('collapse-dialog').addEventListener('close', () => {
-    if (el('collapse-dialog').returnValue === 'confirm') {
-      document.querySelectorAll(`#panel-${state.tab} details[open]`).forEach(d => { d.open = false; });
-    }
+  el('collapse-all').addEventListener('click', () => {
+    document.querySelectorAll(`#panel-${state.tab} details[open]`).forEach(d => { d.open = false; });
+    window.scrollTo(0, 0);
   });
 
   el('timeline-open').addEventListener('click', () => { renderTimeline(); el('timeline-dialog').showModal(); });

@@ -18,23 +18,26 @@ test('course data exposes starter multilingual structure, current course, and fu
   assert.match(timelineTitles, /resubmission/);
 });
 
-test('data/daily-lessons.json database ships 7 bilingual daily lessons paused by default', () => {
+test('data/daily-lessons.json database ships 7 bilingual daily lessons enabled by default', () => {
   const db = JSON.parse(fs.readFileSync(path.join(root, 'data', 'daily-lessons.json'), 'utf8'));
-  assert.equal(db.enabled, false);
+  assert.equal(db.enabled, true);
   assert.equal(db.lessons.length, 7);
   assert.ok(db.lessons[0].translations?.ml);
 });
 
-test('index.html ships Courses tab, language picker, voice mic, daily lessons switch + audio button, and categorized library', () => {
+test('index.html ships Courses tab, language picker, voice mic, jump shortcut, Daily lessons card, instant Collapse, and categorized library', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   for (const required of [
     '<span>Courses</span>',
     'id="lang-select"',
     'id="tutor-mic-btn"',
-    'id="daily-lesson-toggle"',
+    'id="welcome-daily-jump"',
+    'src="icon-lesson.svg"',
+    'href="#library/lesson"',
     'id="daily-lesson-card"',
     'id="daily-lesson-listen"',
     'id="library-lesson"',
+    '<span class="study-card-title">Lessons</span>',
     'id="library-cat-general"',
     'id="library-cat-degree"',
     'id="notifications-clear-btn"',
@@ -43,9 +46,12 @@ test('index.html ships Courses tab, language picker, voice mic, daily lessons sw
   ]) {
     assert.ok(html.includes(required), `Missing ${required} in index.html`);
   }
+  assert.ok(!html.includes('id="collapse-dialog"'), 'Collapse confirmation dialog should be removed');
+  assert.ok(!html.includes('id="daily-lesson-toggle"'), 'Frontend daily lessons toggle should be removed');
+  assert.ok(html.indexOf('class="suggested-section"') < html.indexOf('id="daily-lesson-panel"'), 'Suggested questions should sit above Daily lessons');
 });
 
-test('local server serves assets and toggles data/daily-lessons.json cleanly', async () => {
+test('local server serves assets and updates data/daily-lessons.json cleanly', async () => {
   const dbFile = path.join(root, 'data', 'daily-lessons.json');
   const original = fs.readFileSync(dbFile, 'utf8');
   const srv = createAppServer();
@@ -56,6 +62,13 @@ test('local server serves assets and toggles data/daily-lessons.json cleanly', a
     const htmlRes = await fetch(base + '/');
     assert.equal(htmlRes.status, 200);
 
+    const offRes = await fetch(base + '/api/lessons', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: false })
+    });
+    assert.equal((await offRes.json()).enabled, false);
+
     const onRes = await fetch(base + '/api/lessons', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -64,13 +77,6 @@ test('local server serves assets and toggles data/daily-lessons.json cleanly', a
     const onJson = await onRes.json();
     assert.equal(onJson.enabled, true);
     assert.equal(onJson.lessons.length, 7);
-
-    const offRes = await fetch(base + '/api/lessons', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled: false })
-    });
-    assert.equal((await offRes.json()).enabled, false);
   } finally {
     srv.close();
     fs.writeFileSync(dbFile, original);

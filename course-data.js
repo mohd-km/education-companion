@@ -10,19 +10,33 @@ export const COURSE_DATA = {
   ],
 
   dailyLessonIntro: {
-    en: 'Turn this on to get one short, basic-English study lesson each morning with gentle reminders. You can read or listen to the audio, ask the Tutor follow-up doubts, view the last 7 days in Library, or save any lesson permanently.',
-    ml: 'ഇത് ഓൺ ആക്കിയാൽ, ലളിതമായ ഇംഗ്ലീഷിലും മലയാളത്തിലുമുള്ള ഒരു ചെറിയ പഠന വിഷയം എല്ലാ ദിവസവും രാവിലെ ഓർമ്മപ്പെടുത്തലുകളോടെ ലഭിക്കും. അത് വായിക്കാനും ഓഡിയോ കേൾക്കാനും സംശയങ്ങൾ ട്യൂട്ടറോട് ചോദിക്കാനും, കഴിഞ്ഞ 7 ദിവസത്തെ പാഠങ്ങൾ Library-ൽ കാണാനും ഇഷ്ടമുള്ളവ Save ചെയ്യാനും സാധിക്കും.',
-    es: 'Al activarlo recibes cada mañana una lección corta en inglés sencillo y español con recordatorios. Puedes leerla, escuchar el audio, preguntar dudas al Tutor, revisar los últimos 7 días en Library o guardarla para siempre.'
+    en: 'Each morning brings one short, basic-English study topic aligned with your syllabus and upcoming exams. Read or listen to the audio, ask the Tutor follow-up doubts, or save favourites in Library.',
+    ml: 'സിലബസിനും വരാനിരിക്കുന്ന പരീക്ഷകൾക്കും അനുസരിച്ചുള്ള ഒരു ചെറിയ പഠന വിഷയം എല്ലാ ദിവസവും രാവിലെ ഓർമ്മപ്പെടുത്തലുകളോടെ ലഭിക്കും. അത് വായിക്കാനും ഓഡിയോ കേൾക്കാനും സംശയങ്ങൾ ട്യൂട്ടറോട് ചോദിക്കാനും Library-ൽ Save ചെയ്യാനും സാധിക്കും.',
+    es: 'Cada mañana recibes una lección corta en inglés sencillo y español alineada con tu programa. Puedes leerla, escuchar el audio, preguntar dudas al Tutor o guardarla en Library.'
   },
 
   suggestedQuestions: [
-    'What is the difference between correlation and causation?',
-    'When do exam registration and assignment windows open?',
-    'Explain opportunity cost with an everyday example',
-    'How does spaced repetition improve exam recall?'
+    'How do daily lessons work and what topics do they cover?',
+    'Where can I view past daily lessons or save them for later?',
+    'What happens if daily lessons are paused or I miss a day?',
+    'How can I listen to a daily lesson or ask follow-up doubts?'
   ],
 
   knowledgeBase: [
+    {
+      keywords: ['daily lesson', 'daily lessons', 'miss a day', 'paused', 'saved daily'],
+      title: 'How Daily Lessons Work',
+      source: 'Daily Lessons Feature Guide (data/daily-lessons.json)',
+      answer: [
+        'Daily lessons deliver one short syllabus-aligned topic each morning with a summary, plain-English notes, and native-language translation.',
+        'Tap Open lesson to read it in the full-screen reader, tap Listen for spoken audio, or ask the Tutor follow-up doubts directly.',
+        'Delivered lessons remain sequential and non-skipping when paused, and appear under Library -> Lessons with permanent Save to Library support.'
+      ],
+      translations: {
+        ml: 'ഓരോ ദിവസവും രാവിലെ സിലബസിന് അനുസരിച്ചുള്ള ഒരു ചെറിയ പഠന വിഷയം Daily lessons കാർഡിൽ ലഭിക്കും.\n\nഅത് തുറന്ന് വായിക്കാനും Listen അമർത്തി കേൾക്കാനും Library -> Lessons-ൽ നിന്ന് എപ്പോൾ വേണമെങ്കിലും Save ചെയ്യാനും സാധിക്കും.',
+        es: 'Las lecciones diarias entregan cada mañana un tema breve de tu programa. Puedes abrirlo para leer, escuchar el audio o guardarlo permanentemente en Library -> Lessons.'
+      }
+    },
     {
       keywords: ['correlation', 'causation', 'causal', 'experiment', 'confound', 'rm201'],
       title: 'Correlation vs. Causation',
