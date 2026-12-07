@@ -2,8 +2,11 @@ import { COURSE_DATA } from './course-data.js';
 
 const STORAGE_TASKS = 'edu-companion-tasks-v1';
 const STORAGE_DOUBTS = 'edu-companion-doubts-v1';
-const STORAGE_OFFLINE = 'edu-companion-offline-v1';
 const STORAGE_READ_LESSONS = 'edu-companion-read-lessons-v1';
+const STORAGE_COMPLETED_LESSONS = 'edu-companion-completed-lessons-v1';
+const STORAGE_SAVED_LESSONS = 'edu-companion-saved-lessons-v1';
+const STORAGE_DELETED_LESSONS = 'edu-companion-deleted-lessons-v1';
+const STORAGE_LESSON_CHATS = 'edu-companion-lesson-chats-v1';
 const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
 const STORAGE_LANG = 'edu-companion-lang-v1';
 
@@ -19,10 +22,19 @@ const state = {
   dailyEnabled: true,
   dailyLessons: [],
   readLessons: new Set(),
+  completedLessons: new Set(),
+  savedLessons: new Set(),
+  deletedLessons: new Set(),
+  lessonChats: {},
   clearedNotifs: new Set(),
   readerItem: null,
+  readerKind: null,
+  readerLessonKey: null,
+  readerLessonContext: null,
+  pendingDelete: null,
   speakingIdx: null,
   recording: false,
+  recordingTarget: 'main',
   recognition: null,
 };
 
@@ -112,6 +124,22 @@ function loadState() {
     if (Array.isArray(read)) state.readLessons = new Set(read.map(String));
   } catch {}
   try {
+    const completed = JSON.parse(localStorage.getItem(STORAGE_COMPLETED_LESSONS) || '[]');
+    if (Array.isArray(completed)) state.completedLessons = new Set(completed.map(String));
+  } catch {}
+  try {
+    const savedL = JSON.parse(localStorage.getItem(STORAGE_SAVED_LESSONS) || '[]');
+    if (Array.isArray(savedL)) state.savedLessons = new Set(savedL.map(String));
+  } catch {}
+  try {
+    const deletedL = JSON.parse(localStorage.getItem(STORAGE_DELETED_LESSONS) || '[]');
+    if (Array.isArray(deletedL)) state.deletedLessons = new Set(deletedL.map(String));
+  } catch {}
+  try {
+    const chats = JSON.parse(localStorage.getItem(STORAGE_LESSON_CHATS) || '{}');
+    if (chats && typeof chats === 'object' && !Array.isArray(chats)) state.lessonChats = chats;
+  } catch {}
+  try {
     const cleared = JSON.parse(localStorage.getItem(STORAGE_CLEARED_NOTIFS) || '[]');
     if (Array.isArray(cleared)) state.clearedNotifs = new Set(cleared.map(String));
   } catch {}
@@ -119,9 +147,12 @@ function loadState() {
 
 function persistTasks() { try { localStorage.setItem(STORAGE_TASKS, JSON.stringify([...state.doneTasks])); } catch {} }
 function persistDoubts() { try { localStorage.setItem(STORAGE_DOUBTS, JSON.stringify(state.savedDoubts)); } catch {} }
-function persistDailyEnabled() { try { localStorage.setItem(STORAGE_DAILY_ENABLED, state.dailyEnabled ? 'true' : 'false'); } catch {} }
 function persistLang() { try { localStorage.setItem(STORAGE_LANG, state.lang); } catch {} }
 function persistReadLessons() { try { localStorage.setItem(STORAGE_READ_LESSONS, JSON.stringify([...state.readLessons].slice(-60))); } catch {} }
+function persistCompletedLessons() { try { localStorage.setItem(STORAGE_COMPLETED_LESSONS, JSON.stringify([...state.completedLessons].slice(-100))); } catch {} }
+function persistSavedLessons() { try { localStorage.setItem(STORAGE_SAVED_LESSONS, JSON.stringify([...state.savedLessons].slice(-100))); } catch {} }
+function persistDeletedLessons() { try { localStorage.setItem(STORAGE_DELETED_LESSONS, JSON.stringify([...state.deletedLessons].slice(-100))); } catch {} }
+function persistLessonChats() { try { localStorage.setItem(STORAGE_LESSON_CHATS, JSON.stringify(state.lessonChats)); } catch {} }
 function persistClearedNotifs() { try { localStorage.setItem(STORAGE_CLEARED_NOTIFS, JSON.stringify([...state.clearedNotifs])); } catch {} }
 
 function el(id) { return document.getElementById(id); }
@@ -197,12 +228,10 @@ function switchTab(tabName, subtarget) {
   }
   const collapseBtn = el('collapse-all');
   if (collapseBtn) collapseBtn.hidden = valid === 'tutor';
-  if (valid === 'library' && (subtarget === 'tutor' || subtarget === 'lesson')) {
-    const card = el(subtarget === 'lesson' ? 'library-lesson' : 'library-tutor');
-    if (card) {
-      card.open = true;
-      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  if (valid === 'library' && subtarget === 'lesson') {
+    openSavedLessonsModal();
+  } else if (valid === 'library' && subtarget === 'tutor') {
+    openSavedDoubtsModal();
   }
 }
 
@@ -315,7 +344,14 @@ function syncSendEnabled() {
   el('tutor-send-btn').disabled = !val && !state.attachedFile;
 }
 
+function isDoubtAlreadySaved(item) {
+  if (!item?.question) return false;
+  return state.savedDoubts.some(d => d.question === item.question && d.source === item.source);
+}
+
 function saveDoubtItem(item) {
+  if (!item) return;
+  if (isDoubtAlreadySaved(item)) return;
   const id = 'saved-' + Date.now();
   const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   state.savedDoubts.unshift({
@@ -330,8 +366,118 @@ function saveDoubtItem(item) {
   renderLibrary(el('library-search').value);
 }
 
-function openReader({ title, meta, paragraphs, translations, savableMsg, askPrompt }) {
+function syncReaderSaveButton() {
+  const saveBtn = el('answer-reader-save');
+  if (!saveBtn) return;
+  const saved = state.readerKind === 'lesson'
+    ? Boolean(state.readerLessonKey && state.savedLessons.has(state.readerLessonKey))
+    : isDoubtAlreadySaved(state.readerItem);
+  saveBtn.classList.toggle('is-saved', saved);
+  saveBtn.textContent = saved ? 'Saved to Library' : 'Save to Library';
+}
+
+function syncReaderCompleteButton() {
+  const btn = el('answer-reader-complete');
+  if (!btn) return;
+  if (state.readerKind !== 'lesson' || !state.readerLessonKey) {
+    btn.hidden = true;
+    return;
+  }
+  const done = state.completedLessons.has(state.readerLessonKey);
+  btn.hidden = false;
+  btn.classList.toggle('is-complete', done);
+  btn.setAttribute('aria-pressed', String(done));
+  const label = btn.querySelector('.btn-label');
+  if (label) label.textContent = done ? 'Completed' : 'Mark complete';
+}
+
+function closeReaderTutorSheet() {
+  const sheet = el('reader-tutor-sheet');
+  if (sheet) sheet.hidden = true;
+}
+
+function renderReaderTutorMessages() {
+  const key = state.readerLessonKey;
+  const log = el('reader-tutor-messages');
+  const clearBtn = el('reader-tutor-clear');
+  if (!log) return;
+  const history = (key && state.lessonChats[key]) || [];
+  log.hidden = history.length === 0;
+  if (clearBtn) clearBtn.hidden = history.length === 0;
+  log.innerHTML = history.map(msg => {
+    if (msg.role === 'user') {
+      return `<div class="chat-msg chat-msg--user">${escapeHtml(msg.text)}</div>`;
+    }
+    const paragraphs = renderParagraphs(msg.answer);
+    const trHtml = translationBlock(msg.translations);
+    return `
+      <div class="chat-msg chat-msg--tutor">
+        <span class="chat-source">${escapeHtml(msg.source || 'Lesson Tutor')}</span>
+        <div class="lang-kicker">Simple English</div>
+        ${paragraphs}
+        ${trHtml}
+      </div>`;
+  }).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+function openReaderTutorSheet() {
+  const sheet = el('reader-tutor-sheet');
+  if (!sheet) return;
+  const label = el('reader-tutor-lesson-label');
+  if (label) label.textContent = state.readerLessonContext?.title || state.readerItem?.question || '';
+  renderReaderTutorMessages();
+  sheet.hidden = false;
+  el('reader-tutor-input')?.focus();
+}
+
+async function askReaderTutor(question) {
+  const trimmed = question.trim();
+  const key = state.readerLessonKey || 'general-reader';
+  if (!trimmed) return;
+  const input = el('reader-tutor-input');
+  const sendBtn = el('reader-tutor-send-btn');
+  if (input) input.value = '';
+  if (sendBtn) sendBtn.disabled = true;
+
+  if (!Array.isArray(state.lessonChats[key])) state.lessonChats[key] = [];
+  state.lessonChats[key].push({ role: 'user', text: trimmed });
+  persistLessonChats();
+  renderReaderTutorMessages();
+
+  const ctxTitle = state.readerLessonContext?.title || state.readerItem?.question || '';
+  const contextualPrompt = ctxTitle ? `Lesson context (${ctxTitle}): ${trimmed}` : trimmed;
+
+  let reply = null;
+  if (!isStaticShowcase) try {
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: contextualPrompt, lang: activeLanguageMeta().short })
+    });
+    if (res.ok && res.status !== 204) reply = await res.json();
+  } catch {}
+
+  if (!reply || !Array.isArray(reply.answer)) {
+    reply = matchLocalAnswer(contextualPrompt, null);
+  }
+
+  state.lessonChats[key].push({
+    role: 'tutor',
+    source: reply.source || 'Lesson Tutor',
+    answer: reply.answer,
+    translations: reply.translations || {}
+  });
+  persistLessonChats();
+  renderReaderTutorMessages();
+}
+
+function openReader({ title, meta, paragraphs, translations, savableMsg, askPrompt, kind = 'guide', lessonKey = null, lessonContext = null }) {
   stopSpeech();
+  closeReaderTutorSheet();
+  state.readerKind = kind;
+  state.readerLessonKey = lessonKey;
+  state.readerLessonContext = lessonContext;
   state.readerItem = savableMsg || {
     question: title,
     source: meta,
@@ -346,12 +492,13 @@ function openReader({ title, meta, paragraphs, translations, savableMsg, askProm
   body.innerHTML = enHtml + trHtml;
 
   const saveBtn = el('answer-reader-save');
-  saveBtn.textContent = 'Save to Library';
-  saveBtn.hidden = !savableMsg;
+  saveBtn.hidden = !savableMsg && kind !== 'lesson';
+  syncReaderSaveButton();
+  syncReaderCompleteButton();
 
   const askBtn = el('answer-reader-ask');
   if (askBtn) {
-    askBtn.hidden = !askPrompt;
+    askBtn.hidden = !askPrompt && kind !== 'lesson';
     askBtn.dataset.prompt = askPrompt || '';
   }
   el('answer-reader').showModal();
@@ -359,6 +506,7 @@ function openReader({ title, meta, paragraphs, translations, savableMsg, askProm
 
 function openLessonReader(lesson) {
   if (!lesson) return;
+  const key = lesson.id || lesson.date || lesson.title;
   if (lesson.date && !state.readLessons.has(lesson.date)) {
     state.readLessons.add(lesson.date);
     persistReadLessons();
@@ -369,6 +517,9 @@ function openLessonReader(lesson) {
     meta: `${formatShortDate(lesson.date)} · Daily Lesson`,
     paragraphs: lesson.english,
     translations: lesson.translations,
+    kind: 'lesson',
+    lessonKey: key,
+    lessonContext: lesson,
     savableMsg: {
       question: `${lesson.course} · ${lesson.title}`,
       source: 'Daily Lesson',
@@ -566,7 +717,8 @@ function renderTutor() {
           meta: msg.source,
           paragraphs: msg.answer,
           translations: msg.translations,
-          savableMsg: msg
+          savableMsg: msg,
+          kind: 'tutor'
         });
       }
     });
@@ -655,14 +807,43 @@ function openLibraryItemById(libId) {
   }
 }
 
+function openDeleteConfirmation({ kind, id, title }) {
+  state.pendingDelete = { kind, id };
+  const titleEl = el('delete-saved-title');
+  const descEl = el('delete-saved-description');
+  if (titleEl) titleEl.textContent = kind === 'lesson' ? 'Delete saved lesson?' : 'Delete saved doubt?';
+  if (descEl) {
+    descEl.textContent = kind === 'lesson'
+      ? `Remove "${title}" from Saved Lessons? Its in-lesson Tutor chat history will also be cleared.`
+      : `Remove "${title}" from Saved Doubts?`;
+  }
+  el('delete-saved-dialog')?.showModal();
+}
+
+function openSavedLessonsModal() {
+  renderLibraryLessons(el('library-search')?.value || '');
+  const dlg = el('saved-lessons-dialog');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+function openSavedDoubtsModal() {
+  renderLibrary(el('library-search')?.value || '');
+  const dlg = el('saved-doubts-dialog');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
 function renderLibraryLessons(q = '') {
   const statusEl = el('library-lesson-status');
   const countEl = el('library-lesson-count');
+  const metaEl = el('saved-lessons-meta');
   const listEl = el('library-lesson-list');
-  const lessons = state.dailyEnabled ? getDailyLessons() : [];
+  const lessons = state.dailyEnabled
+    ? getDailyLessons().filter(l => !state.deletedLessons.has(l.id || l.date || l.title))
+    : [];
   const filtered = lessons.filter(l => !q || l.title.toLowerCase().includes(q) || l.course.toLowerCase().includes(q));
 
-  countEl.textContent = state.dailyEnabled ? `${filtered.length} recent` : 'Paused';
+  if (countEl) countEl.textContent = state.dailyEnabled ? String(filtered.length) : 'Off';
+  if (metaEl) metaEl.textContent = state.dailyEnabled ? `${filtered.length} saved` : 'Paused';
   if (!state.dailyEnabled) {
     statusEl.textContent = 'Daily lessons are currently turned off in data/daily-lessons.json.';
     statusEl.hidden = false;
@@ -670,19 +851,34 @@ function renderLibraryLessons(q = '') {
     return;
   }
   statusEl.hidden = filtered.length > 0;
-  statusEl.textContent = filtered.length ? '' : 'No daily lessons yet.';
-  listEl.innerHTML = filtered.map(l => `
-    <li>
-      <button type="button" class="saved-doubt-btn" data-lesson-date="${l.date}">
-        <span class="saved-doubt-q">${escapeHtml(l.title)}</span>
-        <span class="saved-doubt-meta">${escapeHtml(formatShortDate(l.date))} · ${escapeHtml(l.course)}</span>
-      </button>
-    </li>
-  `).join('');
-  listEl.querySelectorAll('[data-lesson-date]').forEach(btn => {
+  statusEl.textContent = filtered.length ? '' : 'No saved lessons yet.';
+  listEl.innerHTML = filtered.map(l => {
+    const key = l.id || l.date || l.title;
+    const doneTag = state.completedLessons.has(key) ? ' · Completed' : '';
+    return `
+      <li class="sheet-saved-row">
+        <button type="button" class="saved-doubt-btn" data-lesson-key="${escapeHtml(key)}">
+          <span class="saved-doubt-q">${escapeHtml(l.title)}</span>
+          <span class="saved-doubt-meta">${escapeHtml(formatShortDate(l.date))} · ${escapeHtml(l.course)}${doneTag}</span>
+        </button>
+        <button type="button" class="sheet-saved-delete" data-delete-lesson="${escapeHtml(key)}" aria-label="Delete ${escapeHtml(l.title)}">Delete</button>
+      </li>`;
+  }).join('');
+  listEl.querySelectorAll('[data-lesson-key]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const lesson = lessons.find(x => x.date === btn.dataset.lessonDate);
-      if (lesson) openLessonReader(lesson);
+      const lesson = lessons.find(x => (x.id || x.date || x.title) === btn.dataset.lessonKey);
+      if (lesson) {
+        el('saved-lessons-dialog')?.close();
+        openLessonReader(lesson);
+      }
+    });
+  });
+  listEl.querySelectorAll('[data-delete-lesson]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lesson = lessons.find(x => (x.id || x.date || x.title) === btn.dataset.deleteLesson);
+      if (lesson) {
+        openDeleteConfirmation({ kind: 'lesson', id: btn.dataset.deleteLesson, title: lesson.title });
+      }
     });
   });
 }
@@ -692,15 +888,18 @@ function renderLibrary(query = '') {
   el('library-cat-degree').textContent = `Course · ${COURSE_DATA.currentCourse || COURSE_DATA.programTitle}`;
 
   const filteredDoubts = state.savedDoubts.filter(d => !q || d.question.toLowerCase().includes(q) || d.source.toLowerCase().includes(q));
-  el('saved-doubts-count').textContent = `${filteredDoubts.length} saved`;
+  el('saved-doubts-count').textContent = String(filteredDoubts.length);
+  const doubtsMeta = el('saved-doubts-meta');
+  if (doubtsMeta) doubtsMeta.textContent = `${filteredDoubts.length} saved`;
   el('library-tutor-empty').hidden = filteredDoubts.length > 0;
   const dList = el('library-tutor-list');
   dList.innerHTML = filteredDoubts.map(d => `
-    <li>
-      <button type="button" class="saved-doubt-btn" data-doubt-id="${d.id}">
+    <li class="sheet-saved-row">
+      <button type="button" class="saved-doubt-btn" data-doubt-id="${escapeHtml(d.id)}">
         <span class="saved-doubt-q">${escapeHtml(d.question)}</span>
         <span class="saved-doubt-meta">${escapeHtml(d.savedAt)} · ${escapeHtml(d.source)}</span>
       </button>
+      <button type="button" class="sheet-saved-delete" data-delete-doubt="${escapeHtml(d.id)}" aria-label="Delete ${escapeHtml(d.question)}">Delete</button>
     </li>
   `).join('');
 
@@ -708,12 +907,24 @@ function renderLibrary(query = '') {
     btn.addEventListener('click', () => {
       const found = state.savedDoubts.find(d => d.id === btn.dataset.doubtId);
       if (found) {
+        el('saved-doubts-dialog')?.close();
         openReader({
           title: found.question,
           meta: `${found.savedAt} · ${found.source}`,
           paragraphs: found.answer,
-          translations: found.translations
+          translations: found.translations,
+          savableMsg: found,
+          kind: 'saved-doubt'
         });
+      }
+    });
+  });
+
+  dList.querySelectorAll('[data-delete-doubt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const found = state.savedDoubts.find(d => d.id === btn.dataset.deleteDoubt);
+      if (found) {
+        openDeleteConfirmation({ kind: 'doubt', id: found.id, title: found.question });
       }
     });
   });
@@ -832,23 +1043,32 @@ function renderNotifications() {
   });
 }
 
-function toggleVoiceInput() {
-  const status = el('tutor-voice-status');
-  const micBtn = el('tutor-mic-btn');
+function toggleVoiceInput(target = 'main') {
+  const isReader = target === 'reader';
+  const status = el(isReader ? 'reader-tutor-status' : 'tutor-voice-status');
+  const micBtn = el(isReader ? 'reader-tutor-mic-btn' : 'tutor-mic-btn');
+  const input = el(isReader ? 'reader-tutor-input' : 'tutor-input');
+  const syncFn = isReader
+    ? () => { el('reader-tutor-send-btn').disabled = !(input?.value || '').trim(); }
+    : syncSendEnabled;
+
   if (state.recording && state.recognition) {
     try { state.recognition.stop(); } catch {}
     state.recording = false;
-    micBtn.dataset.recording = 'false';
-    micBtn.setAttribute('aria-pressed', 'false');
+    if (micBtn) {
+      micBtn.dataset.recording = 'false';
+      micBtn.setAttribute('aria-pressed', 'false');
+    }
     return;
   }
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    const input = el('tutor-input');
-    input.value = 'Explain spaced repetition in simple English and Malayalam';
-    syncSendEnabled();
-    status.textContent = 'Browser mic API unavailable here: inserted a sample spoken prompt to try.';
-    setTimeout(() => { status.textContent = ''; }, 3200);
+    if (input) input.value = isReader ? 'Explain this lesson with a simple everyday example' : 'Explain spaced repetition in simple English and Malayalam';
+    syncFn();
+    if (status) {
+      status.textContent = 'Browser mic API unavailable here: inserted a sample spoken prompt to try.';
+      setTimeout(() => { status.textContent = ''; }, 3200);
+    }
     return;
   }
   const rec = new SpeechRec();
@@ -857,23 +1077,27 @@ function toggleVoiceInput() {
   rec.maxAlternatives = 1;
   state.recognition = rec;
   state.recording = true;
-  micBtn.dataset.recording = 'true';
-  micBtn.setAttribute('aria-pressed', 'true');
-  status.textContent = 'Listening… speak your study question';
+  state.recordingTarget = target;
+  if (micBtn) {
+    micBtn.dataset.recording = 'true';
+    micBtn.setAttribute('aria-pressed', 'true');
+  }
+  if (status) status.textContent = 'Listening… speak your study question';
   rec.onresult = event => {
     const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-    if (transcript) {
-      const input = el('tutor-input');
+    if (transcript && input) {
       input.value = input.value ? `${input.value.trim()} ${transcript}` : transcript;
-      syncSendEnabled();
+      syncFn();
     }
   };
-  rec.onerror = () => { status.textContent = 'Could not capture audio. Try typing or check mic permission.'; };
+  rec.onerror = () => { if (status) status.textContent = 'Could not capture audio. Try typing or check mic permission.'; };
   rec.onend = () => {
     state.recording = false;
-    micBtn.dataset.recording = 'false';
-    micBtn.setAttribute('aria-pressed', 'false');
-    if (status.textContent.startsWith('Listening')) status.textContent = '';
+    if (micBtn) {
+      micBtn.dataset.recording = 'false';
+      micBtn.setAttribute('aria-pressed', 'false');
+    }
+    if (status && status.textContent.startsWith('Listening')) status.textContent = '';
   };
   rec.start();
 }
@@ -934,7 +1158,8 @@ async function init() {
     state.messages = [];
     renderTutor();
   });
-  el('tutor-mic-btn')?.addEventListener('click', toggleVoiceInput);
+  el('tutor-mic-btn')?.addEventListener('click', () => toggleVoiceInput('main'));
+  el('reader-tutor-mic-btn')?.addEventListener('click', () => toggleVoiceInput('reader'));
 
 
 
@@ -997,16 +1222,33 @@ async function init() {
     if (e.target === el('notifications-backdrop')) el('notifications-backdrop').hidden = true;
   });
 
-  el('offline-save').addEventListener('click', () => {
-    const saved = localStorage.getItem(STORAGE_OFFLINE);
-    el('offline-status').textContent = saved ? `Last saved: ${saved}` : '';
-    el('offline-dialog').showModal();
+  el('library-lessons-card')?.addEventListener('click', openSavedLessonsModal);
+  el('saved-lessons-close')?.addEventListener('click', () => el('saved-lessons-dialog')?.close());
+  el('library-doubts-card')?.addEventListener('click', openSavedDoubtsModal);
+  el('saved-doubts-close')?.addEventListener('click', () => el('saved-doubts-dialog')?.close());
+
+  el('delete-saved-cancel')?.addEventListener('click', () => {
+    state.pendingDelete = null;
+    el('delete-saved-dialog')?.close();
   });
-  el('offline-dismiss').addEventListener('click', () => el('offline-dialog').close());
-  el('offline-confirm').addEventListener('click', () => {
-    const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-    try { localStorage.setItem(STORAGE_OFFLINE, stamp); } catch {}
-    el('offline-status').textContent = `Saved offline (${stamp}).`;
+  el('delete-saved-confirm')?.addEventListener('click', () => {
+    const pending = state.pendingDelete;
+    state.pendingDelete = null;
+    el('delete-saved-dialog')?.close();
+    if (!pending) return;
+    if (pending.kind === 'lesson') {
+      state.deletedLessons.add(pending.id);
+      state.savedLessons.delete(pending.id);
+      delete state.lessonChats[pending.id];
+      persistDeletedLessons();
+      persistSavedLessons();
+      persistLessonChats();
+      renderLibrary(el('library-search').value);
+    } else if (pending.kind === 'doubt') {
+      state.savedDoubts = state.savedDoubts.filter(d => d.id !== pending.id);
+      persistDoubts();
+      renderLibrary(el('library-search').value);
+    }
   });
 
   el('collapse-all').addEventListener('click', () => {
@@ -1016,23 +1258,88 @@ async function init() {
 
   el('timeline-open').addEventListener('click', () => { renderTimeline(); el('timeline-dialog').showModal(); });
   el('timeline-close').addEventListener('click', () => el('timeline-dialog').close());
-  el('answer-reader-close').addEventListener('click', () => { stopSpeech(); el('answer-reader').close(); });
+  el('answer-reader-close').addEventListener('click', () => {
+    stopSpeech();
+    closeReaderTutorSheet();
+    const shouldPromptTutorSave = state.readerKind === 'tutor' && state.readerItem && !isDoubtAlreadySaved(state.readerItem);
+    el('answer-reader').close();
+    if (shouldPromptTutorSave) el('tutor-save-prompt-dialog')?.showModal();
+  });
+  el('answer-reader-complete')?.addEventListener('click', () => {
+    const key = state.readerLessonKey;
+    if (!key) return;
+    const wasDone = state.completedLessons.has(key);
+    if (wasDone) {
+      state.completedLessons.delete(key);
+    } else {
+      state.completedLessons.add(key);
+    }
+    persistCompletedLessons();
+    syncReaderCompleteButton();
+    renderLibraryLessons(el('library-search').value);
+    if (!wasDone && !state.savedLessons.has(key)) {
+      el('lesson-complete-dialog')?.showModal();
+    }
+  });
+  el('lesson-complete-dismiss')?.addEventListener('click', () => el('lesson-complete-dialog')?.close());
+  el('lesson-complete-save')?.addEventListener('click', () => {
+    if (state.readerLessonKey) {
+      state.savedLessons.add(state.readerLessonKey);
+      state.deletedLessons.delete(state.readerLessonKey);
+      persistSavedLessons();
+      persistDeletedLessons();
+      syncReaderSaveButton();
+      renderLibraryLessons(el('library-search').value);
+    }
+    el('lesson-complete-dialog')?.close();
+  });
+  el('tutor-save-prompt-no')?.addEventListener('click', () => el('tutor-save-prompt-dialog')?.close());
+  el('tutor-save-prompt-yes')?.addEventListener('click', () => {
+    if (state.readerItem) saveDoubtItem(state.readerItem);
+    el('tutor-save-prompt-dialog')?.close();
+  });
   el('answer-reader-listen')?.addEventListener('click', e => {
     if (!state.readerItem) return;
     speakText((state.readerItem.answer || []).join(' '), e.currentTarget, 'reader');
   });
-  el('answer-reader-ask')?.addEventListener('click', e => {
-    const promptText = e.currentTarget.dataset.prompt || '';
+  el('answer-reader-ask')?.addEventListener('click', () => {
     stopSpeech();
-    el('answer-reader').close();
-    location.hash = '#tutor';
-    switchTab('tutor');
-    if (promptText) void askTutor(promptText);
+    openReaderTutorSheet();
+  });
+  el('reader-tutor-close')?.addEventListener('click', closeReaderTutorSheet);
+  el('reader-tutor-clear')?.addEventListener('click', () => {
+    if (state.readerLessonKey && state.lessonChats[state.readerLessonKey]) {
+      delete state.lessonChats[state.readerLessonKey];
+      persistLessonChats();
+      renderReaderTutorMessages();
+    }
+  });
+  el('reader-tutor-input')?.addEventListener('input', e => {
+    el('reader-tutor-send-btn').disabled = !e.target.value.trim();
+  });
+  el('reader-tutor-input')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!el('reader-tutor-send-btn').disabled) void askReaderTutor(el('reader-tutor-input').value);
+    }
+  });
+  el('reader-tutor-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    void askReaderTutor(el('reader-tutor-input').value);
   });
   el('answer-reader-save').addEventListener('click', () => {
+    if (state.readerKind === 'lesson' && state.readerLessonKey) {
+      state.savedLessons.add(state.readerLessonKey);
+      state.deletedLessons.delete(state.readerLessonKey);
+      persistSavedLessons();
+      persistDeletedLessons();
+      syncReaderSaveButton();
+      renderLibraryLessons(el('library-search').value);
+      return;
+    }
     if (state.readerItem) {
       saveDoubtItem(state.readerItem);
-      el('answer-reader-save').textContent = 'Saved';
+      syncReaderSaveButton();
     }
   });
 
