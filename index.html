@@ -11,7 +11,7 @@
   <title>Education Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -34,11 +34,6 @@
             <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 9.5A7.5 7.5 0 0 1 19 9.5M19 5.5v4h-4"/>
               <path d="M19 14.5A7.5 7.5 0 0 1 5 14.5M5 18.5v-4h4"/>
-            </svg>
-          </button>
-          <button type="button" class="icon-action-btn" id="offline-save" aria-label="Save study copy offline">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
             </svg>
           </button>
           <button type="button" id="notifications-btn" class="icon-action-btn" aria-label="Notifications">
@@ -242,27 +237,42 @@
         <input id="library-search" class="library-search" type="search" placeholder="Search guides, daily lessons, or saved doubts..." autocomplete="off">
 
         <h2 class="library-category-heading" id="library-cat-general">General</h2>
-        <details id="library-tutor" class="study-card library-tutor">
-          <summary class="study-card-heading">
-            <span class="study-card-title">Tutor (Saved past doubts)</span>
-            <span class="study-card-count" id="saved-doubts-count"></span>
-          </summary>
-          <div class="study-card-content">
-            <p id="library-tutor-empty" class="study-empty" hidden>No saved doubts yet. Save any Tutor answer to revisit it here.</p>
-            <ul id="library-tutor-list" class="library-tutor-list"></ul>
-          </div>
-        </details>
+        <div id="library-general-cards" class="hub-card-list">
+          <button type="button" id="library-lessons-card" class="hub-card hub-card--lessons" aria-haspopup="dialog" aria-controls="saved-lessons-dialog">
+            <span class="hub-card-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                <path d="M9 7h7M9 11h5"/>
+              </svg>
+            </span>
+            <span class="hub-card-body">
+              <span class="hub-card-title">Saved Lessons</span>
+              <span id="library-lessons-sub" class="hub-card-sub">Daily study topics and guides</span>
+            </span>
+            <span class="hub-card-end">
+              <span id="library-lesson-count" class="hub-card-count">0</span>
+              <svg class="ui-icon hub-card-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+          </button>
 
-        <details id="library-lesson" class="study-card library-lesson">
-          <summary class="study-card-heading">
-            <span class="study-card-title">Lessons</span>
-            <span class="study-card-count" id="library-lesson-count"></span>
-          </summary>
-          <div class="study-card-content">
-            <p id="library-lesson-status" class="study-empty" hidden></p>
-            <ul id="library-lesson-list" class="library-tutor-list"></ul>
-          </div>
-        </details>
+          <button type="button" id="library-doubts-card" class="hub-card hub-card--doubts" aria-haspopup="dialog" aria-controls="saved-doubts-dialog">
+            <span class="hub-card-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <path d="M9 10h6M9 14h4"/>
+              </svg>
+            </span>
+            <span class="hub-card-body">
+              <span class="hub-card-title">Saved Doubts</span>
+              <span id="library-doubts-sub" class="hub-card-sub">Saved Tutor answers</span>
+            </span>
+            <span class="hub-card-end">
+              <span id="saved-doubts-count" class="hub-card-count">0</span>
+              <svg class="ui-icon hub-card-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+          </button>
+        </div>
 
         <h2 class="library-category-heading" id="library-cat-degree">Course</h2>
         <div id="library-content" class="panel-body" aria-live="polite"></div>
@@ -292,14 +302,74 @@
     </div>
   </div>
 
-  <!-- OFFLINE SAVE DIALOG -->
-  <dialog class="action-dialog" id="offline-dialog" aria-labelledby="offline-title">
-    <h2 id="offline-title">Save study copy offline</h2>
-    <p id="offline-description">Store your Courses, Library index, Timeline, and saved Tutor notes locally in this browser for seven days.</p>
-    <p id="offline-status" class="offline-status" role="status"></p>
+  <!-- DELETE CONFIRMATION DIALOG -->
+  <dialog class="action-dialog" id="delete-saved-dialog" aria-labelledby="delete-saved-title" aria-describedby="delete-saved-description">
+    <h2 id="delete-saved-title">Delete saved item?</h2>
+    <p id="delete-saved-description">Remove this item from your Library? Any per-lesson Tutor chat history for it will also be cleared.</p>
     <div class="action-dialog-buttons">
-      <button type="button" class="btn btn--secondary btn--compact" id="offline-dismiss">Close</button>
-      <button type="button" class="btn btn--primary btn--compact" id="offline-confirm">Save offline</button>
+      <button type="button" class="btn btn--secondary btn--compact" id="delete-saved-cancel" autofocus>Cancel</button>
+      <button type="button" class="btn btn--danger btn--compact" id="delete-saved-confirm">Delete</button>
+    </div>
+  </dialog>
+
+  <!-- LESSON COMPLETION DIALOG -->
+  <dialog class="action-dialog lesson-complete-dialog" id="lesson-complete-dialog" aria-labelledby="lesson-complete-title" aria-describedby="lesson-complete-description">
+    <div class="action-dialog-heading-row">
+      <span class="action-dialog-badge action-dialog-badge--success" aria-hidden="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </span>
+      <h2 id="lesson-complete-title">Lesson completed</h2>
+    </div>
+    <p id="lesson-complete-description">Save this lesson to your Library so you can revisit it anytime before exams.</p>
+    <div class="action-dialog-buttons">
+      <button type="button" class="btn btn--secondary btn--compact" id="lesson-complete-dismiss">Not now</button>
+      <button type="button" class="btn btn--primary btn--compact" id="lesson-complete-save" autofocus>Save to Library</button>
+    </div>
+  </dialog>
+
+  <!-- POST-READING TUTOR SAVE PROMPT -->
+  <dialog class="action-dialog tutor-save-prompt-dialog" id="tutor-save-prompt-dialog" aria-labelledby="tutor-save-prompt-title" aria-describedby="tutor-save-prompt-description">
+    <h2 id="tutor-save-prompt-title">Save this answer to Library?</h2>
+    <p id="tutor-save-prompt-description">Would you like to save this Tutor answer to your Library to read later?</p>
+    <div class="action-dialog-buttons">
+      <button type="button" class="btn btn--secondary btn--compact" id="tutor-save-prompt-no">No, leave it</button>
+      <button type="button" class="btn btn--primary btn--compact" id="tutor-save-prompt-yes" autofocus>Yes, Save to Library</button>
+    </div>
+  </dialog>
+
+  <!-- SAVED LESSONS FULL-SCREEN MODAL -->
+  <dialog id="saved-lessons-dialog" class="sheet-modal sheet-modal--lessons" aria-labelledby="saved-lessons-title">
+    <header class="sheet-modal-header">
+      <button type="button" class="btn btn--ghost sheet-back-btn" id="saved-lessons-close">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span>Back</span>
+      </button>
+      <div class="sheet-modal-heading">
+        <h2 id="saved-lessons-title" class="sheet-modal-title">Saved Lessons</h2>
+        <span id="saved-lessons-meta" class="sheet-modal-count"></span>
+      </div>
+    </header>
+    <div class="sheet-modal-body" aria-live="polite">
+      <p id="library-lesson-status" class="study-empty" role="status" hidden></p>
+      <ul id="library-lesson-list" class="sheet-saved-list"></ul>
+    </div>
+  </dialog>
+
+  <!-- SAVED DOUBTS FULL-SCREEN MODAL -->
+  <dialog id="saved-doubts-dialog" class="sheet-modal sheet-modal--doubts" aria-labelledby="saved-doubts-title">
+    <header class="sheet-modal-header">
+      <button type="button" class="btn btn--ghost sheet-back-btn" id="saved-doubts-close">
+        <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span>Back</span>
+      </button>
+      <div class="sheet-modal-heading">
+        <h2 id="saved-doubts-title" class="sheet-modal-title">Saved Doubts</h2>
+        <span id="saved-doubts-meta" class="sheet-modal-count"></span>
+      </div>
+    </header>
+    <div class="sheet-modal-body" aria-live="polite">
+      <p id="library-tutor-empty" class="study-empty" hidden>No saved doubts yet. Save any Tutor answer to revisit it here.</p>
+      <ul id="library-tutor-list" class="sheet-saved-list"></ul>
     </div>
   </dialog>
 
@@ -321,11 +391,20 @@
   <!-- ANSWER & LESSON READER DIALOG -->
   <dialog id="answer-reader" class="answer-reader" aria-labelledby="answer-reader-title">
     <header class="answer-reader-bar">
-      <button type="button" id="answer-reader-close" class="btn btn--ghost btn--compact">Close</button>
+      <div class="answer-reader-top">
+        <button type="button" id="answer-reader-close" class="btn btn--ghost btn--compact">Close</button>
+        <button type="button" id="answer-reader-complete" class="btn btn--compact answer-complete-btn" hidden aria-pressed="false">
+          <svg class="ui-icon btn-icon-checkbox" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <rect class="checkbox-box" x="3" y="3" width="18" height="18" rx="4.5" stroke="currentColor" stroke-width="2.1"/>
+            <path class="checkbox-tick" d="m7.5 12.5 3 3 6-6.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="btn-label">Mark complete</span>
+        </button>
+      </div>
       <div class="answer-reader-actions">
-        <button type="button" id="answer-reader-listen" class="btn btn--ghost btn--compact">Listen</button>
-        <button type="button" id="answer-reader-ask" class="btn btn--ghost btn--compact" hidden>Ask Tutor</button>
-        <button type="button" id="answer-reader-save" class="btn btn--secondary btn--compact">Save to Library</button>
+        <button type="button" id="answer-reader-ask" class="btn btn--primary btn--compact" hidden>Ask Tutor</button>
+        <button type="button" id="answer-reader-listen" class="btn btn--secondary btn--compact">Listen</button>
+        <button type="button" id="answer-reader-save" class="btn btn--secondary btn--compact answer-save-btn">Save to Library</button>
       </div>
     </header>
     <div class="answer-reader-scroll">
@@ -335,8 +414,52 @@
         <div id="answer-reader-body" class="answer-copy"></div>
       </article>
     </div>
+    <section id="reader-tutor-sheet" class="reader-tutor-sheet" aria-label="Ask Tutor about this lesson" hidden>
+      <header class="reader-tutor-header">
+        <div class="reader-tutor-heading">
+          <span class="reader-tutor-title">Ask Tutor</span>
+          <span id="reader-tutor-lesson-label" class="reader-tutor-lesson-label"></span>
+        </div>
+        <div class="reader-tutor-header-actions">
+          <button type="button" id="reader-tutor-clear" class="btn btn--ghost btn--compact" hidden>Clear history</button>
+          <button type="button" id="reader-tutor-close" class="btn btn--secondary btn--compact">Back to lesson</button>
+        </div>
+      </header>
+      <div id="reader-tutor-messages" class="chat-log reader-tutor-log" role="log" aria-live="polite" hidden></div>
+      <form id="reader-tutor-form" class="reader-tutor-form" novalidate>
+        <div class="composer-box reader-composer-box">
+          <label for="reader-tutor-input" class="sr-only">Ask a doubt about this lesson</label>
+          <textarea
+            id="reader-tutor-input"
+            class="composer-input reader-composer-input"
+            rows="2"
+            placeholder="Ask a doubt about this lesson in simple English or your home language..."
+            autocomplete="off"
+            enterkeyhint="send"
+          ></textarea>
+          <div class="composer-footer">
+            <span id="reader-tutor-status" class="composer-voice-status" role="status"></span>
+            <div class="composer-actions">
+              <button type="button" id="reader-tutor-mic-btn" class="btn btn--ghost composer-mic" aria-label="Speak lesson question" aria-pressed="false" title="Speak question">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="12" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0"/>
+                  <path d="M12 17v5M8 22h8"/>
+                </svg>
+              </button>
+              <button type="submit" id="reader-tutor-send-btn" class="btn btn--primary composer-send" disabled>
+                <span>Ask</span>
+                <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 3 10 14m11-11-7 18-4-7-7-4 18-7Z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
   </dialog>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

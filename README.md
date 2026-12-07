@@ -22,8 +22,8 @@ flowchart LR
 
 ### Tutor tab
 - **Multilingual Basic-English Tutor:** Designed for learners starting out in English. Pick your study language (`Simple English + Malayalam`, `Simple English + Spanish`, or `Simple English only`), ask by typing or tapping the voice **Mic** button, view inline ASCII concept diagrams, and tap **Listen** for spoken audio playback.
-- **Daily Lessons (`data/daily-lessons.json`):** Enabled automatically via `data/daily-lessons.json` (`"enabled": true` / `false` controlled on the backend), featuring a quick **Daily lessons** jump button inside the Tutor card, Suggested questions tailored to today's topic (tapping the text or `✓` fills the question input and scrolls back up), **View saved daily lessons** shortcut (`#library/lesson`), **Listen** audio playback, and **Ask Tutor** follow-up doubts.
-- **View Past Doubts & Full-Screen Reader:** Save any answer to revisit in a clean distraction-free reader before exams.
+- **Daily Lessons (`data/daily-lessons.json`):** Enabled automatically via `data/daily-lessons.json` (`"enabled": true` / `false` controlled on the backend), featuring a quick **Daily lessons** jump button inside the Tutor card, Suggested questions tailored to today's topic (tapping the text or `✓` fills the question input and scrolls back up), **View saved daily lessons** shortcut (`#library/lesson`), **Listen** audio playback, a **Mark complete** checkbox with a Library save prompt, and an **in-lesson Ask Tutor** overlay with persistent per-lesson chat history (`localStorage`).
+- **View Past Doubts & Full-Screen Reader:** Read any answer or daily lesson in a distraction-free reader, save it with a green **Saved to Library** indicator, or get a gentle post-reading prompt before closing an unsaved Tutor answer.
 
 ### Courses tab (instead of generic Tasks)
 - **Current Course in Progress:** Displays your active course/program name cleanly above your live credit progress bar (`localStorage`).
@@ -31,8 +31,8 @@ flowchart LR
 - **Full Chronological Timeline:** Tap **Timeline** to view exam dates alongside exam registration, re-exam registration, assignment/tutorial submission, and resubmission windows.
 
 ### Library tab
-- **Categorized Separation:** Keeps **General** (**Tutor** saved doubts and **Lessons** history) cleanly separate from your active **Course** folders (`Course · <name>`), with instant one-tap **Collapse all** (no confirmation popup).
-- **Instant Search, Notifications & Offline Copy:** Filter guides, lessons, and saved doubts in one search bar; clear all or dismiss individual notifications with live header badge sync; and store a 7-day offline copy in the browser.
+- **Saved Lessons & Saved Doubts Modals:** Under **General**, tap **Saved Lessons** or **Saved Doubts** hub cards to open dedicated full-screen modals with live counts, instant search filtering, and **Delete** with confirmation (clearing any per-lesson Tutor chat history when a lesson is removed). Active **Course** folders (`Course · <name>`) stay cleanly below as collapsible white cards with one-tap **Collapse all**.
+- **Instant Search & Notifications:** Filter guides, lessons, and saved doubts in one search bar, and clear all or dismiss individual notifications with live header badge sync.
 
 ## Run locally in 30 seconds
 

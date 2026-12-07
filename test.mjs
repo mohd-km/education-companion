@@ -25,7 +25,7 @@ test('data/daily-lessons.json database ships 7 bilingual daily lessons enabled b
   assert.ok(db.lessons[0].translations?.ml);
 });
 
-test('index.html ships Courses tab, language picker, voice mic, jump shortcut, Daily lessons card, instant Collapse, and categorized library', () => {
+test('index.html ships Courses tab, language picker, voice mic, jump shortcut, Daily lessons card, in-lesson Ask Tutor overlay, completion/save prompts, and Library hub modals', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   for (const required of [
     '<span>Courses</span>',
@@ -36,8 +36,16 @@ test('index.html ships Courses tab, language picker, voice mic, jump shortcut, D
     'href="#library/lesson"',
     'id="daily-lesson-card"',
     'id="daily-lesson-listen"',
-    'id="library-lesson"',
-    '<span class="study-card-title">Lessons</span>',
+    'id="library-lessons-card"',
+    'id="library-doubts-card"',
+    'id="saved-lessons-dialog"',
+    'id="saved-doubts-dialog"',
+    'id="delete-saved-dialog"',
+    'id="lesson-complete-dialog"',
+    'id="tutor-save-prompt-dialog"',
+    'id="answer-reader-complete"',
+    'id="reader-tutor-sheet"',
+    'id="reader-tutor-form"',
     'id="library-cat-general"',
     'id="library-cat-degree"',
     'id="notifications-clear-btn"',
@@ -48,6 +56,8 @@ test('index.html ships Courses tab, language picker, voice mic, jump shortcut, D
   }
   assert.ok(!html.includes('id="collapse-dialog"'), 'Collapse confirmation dialog should be removed');
   assert.ok(!html.includes('id="daily-lesson-toggle"'), 'Frontend daily lessons toggle should be removed');
+  assert.ok(!html.includes('id="offline-save"'), 'Save offline header button should be removed');
+  assert.ok(!html.includes('id="offline-dialog"'), 'Save offline dialog should be removed');
   assert.ok(html.indexOf('class="suggested-section"') < html.indexOf('id="daily-lesson-panel"'), 'Suggested questions should sit above Daily lessons');
 });
 
