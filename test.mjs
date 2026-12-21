@@ -199,3 +199,14 @@ test('local server serves assets, updates data/daily-lessons.json, and reads/wri
     fs.writeFileSync(ctxFile, originalCtx);
   }
 });
+
+test('Tutor language choices default to English and accept configured language codes', async () => {
+  const { tutorLanguages } = await import('./server.mjs');
+  assert.equal(tutorLanguages('').defaultLanguage, 'en');
+  assert.equal(tutorLanguages('Malayalam').defaultLanguage, 'ml');
+  assert.equal(tutorLanguages('Spanish').defaultLanguage, 'es');
+  const hindi = tutorLanguages('hi');
+  assert.equal(hindi.defaultLanguage, 'hi');
+  assert.equal(hindi.choices.find(({ id }) => id === 'hi').short, 'Hindi');
+  assert.equal(tutorLanguages('pt-BR').defaultLanguage, 'pt-BR');
+});

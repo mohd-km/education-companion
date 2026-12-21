@@ -13,11 +13,12 @@ const STORAGE_DISMISSED_PRIORITIES = 'edu-companion-dismissed-priorities-v1';
 const STORAGE_PRIORITY_BASE = 'edu-companion-priority-base-v1';
 const STORAGE_TUTOR_PREFS = 'edu-companion-tutor-prefs-v1';
 
-const isStaticShowcase = window.parent !== window || location.hostname.endsWith('mohammed-km.in');
+const isStaticShowcase = new URLSearchParams(location.search).get('demo') === '1';
+let languages = { choices: COURSE_DATA.supportedLanguages, defaultLanguage: 'en' };
 
 const state = {
   tab: 'tutor',
-  lang: 'ml',
+  lang: 'en',
   messages: [],
   attachedFile: null,
   doneTasks: new Set(),
@@ -125,7 +126,7 @@ function getDailyLessons() {
 }
 
 function activeLanguageMeta() {
-  return (COURSE_DATA.supportedLanguages || []).find(l => l.id === state.lang) || { id: 'ml', short: 'Malayalam' };
+  return languages.choices.find(l => l.id === state.lang) || { id: 'en', short: 'English' };
 }
 
 function loadState() {
@@ -149,7 +150,7 @@ function loadState() {
   }
   try {
     const savedLang = localStorage.getItem(STORAGE_LANG);
-    if (savedLang && ['ml', 'es', 'en'].includes(savedLang)) state.lang = savedLang;
+    if (languages.choices.some(({ id }) => id === savedLang)) state.lang = savedLang;
   } catch {}
   try {
     const read = JSON.parse(localStorage.getItem(STORAGE_READ_LESSONS) || '[]');
@@ -385,7 +386,7 @@ async function askTutor(question) {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: userText, attachmentName: attachedName, lang: activeLanguageMeta().short })
+      body: JSON.stringify({ question: userText, attachmentName: attachedName, lang: state.lang })
     });
     if (res.ok && res.status !== 204) reply = await res.json();
   } catch {}
@@ -542,7 +543,7 @@ async function askReaderTutor(question) {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: contextualPrompt, lang: activeLanguageMeta().short })
+      body: JSON.stringify({ question: contextualPrompt, lang: state.lang })
     });
     if (res.ok && res.status !== 204) reply = await res.json();
   } catch {}
@@ -1337,7 +1338,7 @@ function toggleVoiceInput(target = 'main') {
   }
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    if (input) input.value = isReader ? 'Explain this lesson with a simple everyday example' : 'Explain spaced repetition in simple English and Malayalam';
+    if (input) input.value = isReader ? 'Explain this lesson with a simple everyday example' : 'Explain spaced repetition in simple English';
     syncFn();
     if (status) {
       status.textContent = 'Browser mic API unavailable here: inserted a sample spoken prompt to try.';
@@ -1346,7 +1347,7 @@ function toggleVoiceInput(target = 'main') {
     return;
   }
   const rec = new SpeechRec();
-  rec.lang = state.lang === 'ml' ? 'ml-IN' : state.lang === 'es' ? 'es-ES' : 'en-IN';
+  rec.lang = state.lang;
   rec.interimResults = false;
   rec.maxAlternatives = 1;
   state.recognition = rec;
@@ -1377,6 +1378,13 @@ function toggleVoiceInput(target = 'main') {
 }
 
 async function init() {
+  if (!isStaticShowcase) {
+    try {
+      const response = await fetch('/api/tutor-languages');
+      if (response.ok) languages = await response.json();
+    } catch { /* Use bundled language options when the local server is unavailable. */ }
+  }
+  state.lang = languages.defaultLanguage;
   loadState();
   await Promise.all([loadDailyLessonsDatabase(), loadTutorPreferences()]);
 
@@ -1384,7 +1392,7 @@ async function init() {
 
   const langSelect = el('lang-select');
   if (langSelect) {
-    langSelect.innerHTML = COURSE_DATA.supportedLanguages.map(l =>
+    langSelect.innerHTML = languages.choices.map(l =>
       `<option value="${escapeHtml(l.id)}">${escapeHtml(l.label)}</option>`
     ).join('');
     langSelect.value = state.lang;
