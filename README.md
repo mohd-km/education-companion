@@ -76,3 +76,5 @@ npm run setup
 ## License
 
 MIT
+
+The Tutor starts in English. Set `SECOND_LANGUAGE` to a language code such as `hi` or `pt-BR` to add or select a translation language for live Tutor answers. The course and deadlines in `course-data.js` are starter examples that can be replaced. The bundled lessons only contain their included translations.

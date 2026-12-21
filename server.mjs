@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COURSE_DATA } from './course-data.js';
 import {
   readTutorContext,
   writeLearnedPreferences,
@@ -91,9 +92,25 @@ function searchNotes(query, notes) {
   };
 }
 
-async function askLLM(question, notes, reqLang, tutorContext = '') {
+export function tutorLanguages(setting = '') {
+  const starter = COURSE_DATA.supportedLanguages;
+  const text = setting.trim();
+  if (!text) return { choices: starter, defaultLanguage: 'en' };
+  const existing = starter.find(({ short, id }) =>
+    [short.toLowerCase(), id.toLowerCase()].includes(text.toLowerCase()));
+  if (existing) return { choices: starter, defaultLanguage: existing.id };
+  const code = text.toLowerCase() === 'hindi' ? 'hi' : text;
+  if (!/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(code)) {
+    throw new Error('SECOND_LANGUAGE must be a language code, such as hi or pt-BR');
+  }
+  const [id] = Intl.getCanonicalLocales(code);
+  const short = new Intl.DisplayNames('en', { type: 'language' }).of(id);
+  return { choices: [...starter, { id, short, label: `Simple English + ${short}` }], defaultLanguage: id };
+}
+
+async function askLLM(question, notes, language, tutorContext = '') {
   const context = notes.map(n => `### ${n.name}\n${n.text.slice(0, 2000)}`).join('\n\n').slice(0, 8000);
-  const lang = reqLang || process.env.SECOND_LANGUAGE || '';
+  const lang = language.id === 'en' ? '' : language.short;
   const langNote = lang && lang !== 'English'
     ? ` Also write a clear, warm translation section in ${lang} after an "---" divider.`
     : '';
@@ -103,7 +120,7 @@ async function askLLM(question, notes, reqLang, tutorContext = '') {
   const splitReply = text => {
     const [enPart, trPart] = text.split(/\n---\n/);
     const enBlocks = enPart.split(/\n\n+/).map(s => s.trim()).filter(Boolean);
-    const translations = trPart && lang ? { [lang.toLowerCase().startsWith('malayalam') ? 'ml' : 'es']: trPart.trim() } : {};
+    const translations = trPart && lang ? { [language.id]: trPart.trim() } : {};
     return { enBlocks, translations };
   };
 
@@ -142,8 +159,15 @@ async function askLLM(question, notes, reqLang, tutorContext = '') {
 }
 
 export function createAppServer() {
+  const languages = tutorLanguages(process.env.SECOND_LANGUAGE);
   return http.createServer(async (req, res) => {
     const urlPath = (req.url || '/').split('?')[0];
+
+    if (req.method === 'GET' && urlPath === '/api/tutor-languages') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(languages));
+      return;
+    }
 
     if (urlPath === '/api/lessons') {
       if (req.method === 'GET') {
@@ -211,13 +235,17 @@ export function createAppServer() {
       for await (const chunk of req) body += chunk;
       try {
         const { question = '', lang = '' } = JSON.parse(body || '{}');
+        const requested = typeof lang === 'string' ? lang.toLowerCase() : '';
+        const language = languages.choices.find(({ id, short }) =>
+          id.toLowerCase() === requested || short.toLowerCase() === requested)
+          || languages.choices.find(({ id }) => id === languages.defaultLanguage);
         const learnedPreference = extractPreferenceFromMessage(question);
         if (learnedPreference) {
           appendLearnedPreference(tutorContextPath, learnedPreference);
         }
         const ctx = readTutorContext(tutorContextPath);
         const notes = loadLocalNotes();
-        const llmReply = await askLLM(question, notes, lang, ctx.raw);
+        const llmReply = await askLLM(question, notes, language, ctx.raw);
         if (llmReply) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ...llmReply, ...(learnedPreference ? { learnedPreference } : {}) }));
