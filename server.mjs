@@ -2,6 +2,13 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  readTutorContext,
+  writeLearnedPreferences,
+  appendLearnedPreference,
+  removeLearnedPreference,
+  extractPreferenceFromMessage
+} from './tutor-memory.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.join(root, '.env');
@@ -14,6 +21,7 @@ if (fs.existsSync(envPath)) {
 
 const port = Number(process.env.PORT || 4174);
 const lessonsDbPath = path.join(root, 'data', 'daily-lessons.json');
+const tutorContextPath = path.join(root, 'data', 'tutor-context.md');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -83,13 +91,14 @@ function searchNotes(query, notes) {
   };
 }
 
-async function askLLM(question, notes, reqLang) {
+async function askLLM(question, notes, reqLang, tutorContext = '') {
   const context = notes.map(n => `### ${n.name}\n${n.text.slice(0, 2000)}`).join('\n\n').slice(0, 8000);
   const lang = reqLang || process.env.SECOND_LANGUAGE || '';
   const langNote = lang && lang !== 'English'
     ? ` Also write a clear, warm translation section in ${lang} after an "---" divider.`
     : '';
-  const prompt = `You are a calm study tutor built for a learner with very basic English proficiency. Answer in very short, simple everyday English sentences using the provided notes first. Include a small ASCII concept diagram fenced with \`\`\`text only when comparing concepts or steps.${langNote}\n\nCourse notes:\n${context || '(none provided)'}\n\nQuestion: ${question}`;
+  const learnerContext = tutorContext ? `\n\nLearner context and learned preferences:\n${tutorContext.slice(0, 4000)}` : '';
+  const prompt = `You are a calm study tutor built for a learner with very basic English proficiency. Answer in very short, simple everyday English sentences using the provided notes first. Include a small ASCII concept diagram fenced with \`\`\`text only when comparing concepts or steps.${langNote}${learnerContext}\n\nCourse notes:\n${context || '(none provided)'}\n\nQuestion: ${question}`;
 
   const splitReply = text => {
     const [enPart, trPart] = text.split(/\n---\n/);
@@ -163,16 +172,55 @@ export function createAppServer() {
       }
     }
 
+    if (urlPath === '/api/tutor-memory') {
+      if (req.method === 'GET') {
+        const ctx = readTutorContext(tutorContextPath);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, preferences: ctx.preferences }));
+        return;
+      }
+      if (req.method === 'POST') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        try {
+          const parsed = JSON.parse(body || '{}');
+          let preferences;
+          if (Array.isArray(parsed.preferences)) {
+            preferences = writeLearnedPreferences(tutorContextPath, parsed.preferences);
+          } else if (typeof parsed.remove === 'string' && parsed.remove.trim()) {
+            preferences = removeLearnedPreference(tutorContextPath, parsed.remove);
+          } else if (typeof parsed.preference === 'string' && parsed.preference.trim()) {
+            preferences = appendLearnedPreference(tutorContextPath, parsed.preference);
+          } else {
+            res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ error: 'Provide preference, remove, or preferences[]' }));
+            return;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ ok: true, preferences }));
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: 'Invalid request' }));
+        }
+        return;
+      }
+    }
+
     if (req.method === 'POST' && urlPath === '/api/ask') {
       let body = '';
       for await (const chunk of req) body += chunk;
       try {
         const { question = '', lang = '' } = JSON.parse(body || '{}');
+        const learnedPreference = extractPreferenceFromMessage(question);
+        if (learnedPreference) {
+          appendLearnedPreference(tutorContextPath, learnedPreference);
+        }
+        const ctx = readTutorContext(tutorContextPath);
         const notes = loadLocalNotes();
-        const llmReply = await askLLM(question, notes, lang);
+        const llmReply = await askLLM(question, notes, lang, ctx.raw);
         if (llmReply) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify(llmReply));
+          res.end(JSON.stringify({ ...llmReply, ...(learnedPreference ? { learnedPreference } : {}) }));
           return;
         }
         const dl = readLessonsDb();
@@ -183,14 +231,28 @@ export function createAppServer() {
           res.end(JSON.stringify({
             source: 'Daily Lessons (data/daily-lessons.json)',
             answer: Array.isArray(matchedLesson.english) ? matchedLesson.english : [matchedLesson.summary || matchedLesson.title],
-            translations: matchedLesson.translations || {}
+            translations: matchedLesson.translations || {},
+            ...(learnedPreference ? { learnedPreference } : {})
           }));
           return;
         }
         const localMatch = searchNotes(question, notes);
         if (localMatch) {
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify(localMatch));
+          res.end(JSON.stringify({ ...localMatch, ...(learnedPreference ? { learnedPreference } : {}) }));
+          return;
+        }
+        if (learnedPreference) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({
+            source: 'Tutor Preference Memory (data/tutor-context.md)',
+            answer: [
+              `Saved your study preference: "${learnedPreference}".`,
+              'Future Tutor answers will follow this preference automatically.'
+            ],
+            translations: {},
+            learnedPreference
+          }));
           return;
         }
         res.writeHead(204);
