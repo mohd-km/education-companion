@@ -201,5 +201,71 @@ export const COURSE_DATA = {
   notifications: [
     { id: 'n-1', level: 'urgent', title: 'ST102 Problem Set 2 due on 18 Dec', detail: 'Covers Chapters 4 and 5. Review the worked z-score sheet in Library before uploading.' },
     { id: 'n-2', level: 'info', title: 'Winter exam registration closes 28 Dec', detail: 'Check your course codes and download your exam pass once confirmed.' }
+  ],
+
+  priorityItems: [
+    {
+      id: 'prio-st102-set2',
+      kicker: 'Next up',
+      title: 'ST102 Applied Statistics Problem Set 2',
+      meta: 'Chapters 4–5 worked solutions · auto-expires after window',
+      cta: 'OPEN GUIDE',
+      href: '#library/item/lib-st102',
+      tone: 'soon',
+      ttlHours: 72
+    },
+    {
+      id: 'prio-exam-reg',
+      kicker: 'Registration window',
+      title: 'Confirm winter exam subjects & admit card',
+      meta: 'Check Courses timeline for exam and re-exam windows',
+      cta: 'VIEW TIMELINE',
+      href: '#courses/timeline',
+      tone: 'info',
+      ttlHours: 168
+    }
+  ],
+
+  defaultTutorPreferences: [
+    'Prefer short everyday English sentences with numbered steps and one concrete example.',
+    'Pair key English terms with a plain second-language explanation when bilingual mode is active.'
   ]
 };
+
+export function resolvePriorityExpiryMs(item, baseCreatedMs = Date.now()) {
+  if (!item || typeof item !== 'object') return null;
+  if (typeof item.expiresAt === 'number' && Number.isFinite(item.expiresAt)) {
+    return item.expiresAt;
+  }
+  if (typeof item.expiresAt === 'string' && item.expiresAt.trim()) {
+    const parsed = Date.parse(item.expiresAt);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  if (typeof item.ttlHours === 'number' && Number.isFinite(item.ttlHours) && item.ttlHours > 0) {
+    const startMs = typeof item.createdAt === 'number'
+      ? item.createdAt
+      : (typeof item.createdAt === 'string' && Number.isFinite(Date.parse(item.createdAt)))
+        ? Date.parse(item.createdAt)
+        : baseCreatedMs;
+    return startMs + item.ttlHours * 3600 * 1000;
+  }
+  return null;
+}
+
+export function isPriorityItemActive(item, nowMs = Date.now(), dismissedIds = new Set(), baseCreatedMs = nowMs) {
+  if (!item || !item.id) return false;
+  if (dismissedIds && typeof dismissedIds.has === 'function' && dismissedIds.has(item.id)) {
+    return false;
+  }
+  const expiresMs = resolvePriorityExpiryMs(item, baseCreatedMs);
+  if (expiresMs !== null && nowMs >= expiresMs) {
+    return false;
+  }
+  return true;
+}
+
+export function filterActivePriorityItems(items = [], nowMs = Date.now(), dismissedIds = new Set(), baseCreatedMs = nowMs) {
+  return (Array.isArray(items) ? items : []).filter(item =>
+    isPriorityItemActive(item, nowMs, dismissedIds, baseCreatedMs)
+  );
+}

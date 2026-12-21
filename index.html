@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="Education">
   <title>Education Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=2">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=5">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="modulepreload" href="course-data.js?v=5">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -20,7 +21,7 @@
     <header class="app-header">
       <div class="header-inner">
         <a class="brand" href="#tutor" aria-label="Education home">
-          <img class="brand-logo" src="icon.svg?v=2" alt="" width="34" height="34">
+          <img class="brand-logo" src="icon.svg?v=5" alt="" width="34" height="34">
           <span class="brand-name" id="brand-title">Education</span>
         </a>
 
@@ -95,9 +96,61 @@
           </div>
 
           <div id="tutor-empty" class="tutor-empty">
-            <div class="welcome-card" id="tutor-welcome">
+            <section id="tutor-info-banner" class="tutor-info-banner" aria-labelledby="tutor-info-heading">
+              <div class="tutor-info-header">
+                <div class="tutor-info-title-group">
+                  <span class="tutor-info-icon" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                  </span>
+                  <h2 id="tutor-info-heading" class="tutor-info-heading">What to Do</h2>
+                </div>
+                <button type="button" id="tutor-info-toggle" class="tutor-info-toggle" aria-expanded="false" aria-controls="tutor-info-more" hidden>
+                  <span id="tutor-info-toggle-label">VIEW ALL</span>
+                  <svg class="ui-icon tutor-info-toggle-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+
+              <div id="tutor-priority-wrap" class="tutor-priority-wrap" hidden>
+                <a id="tutor-priority-banner" class="tutor-info-row tutor-info-row--priority" href="#library" aria-live="polite">
+                  <span class="tutor-info-copy">
+                    <span class="tutor-info-eyebrow">
+                      <span class="tutor-info-dot" aria-hidden="true"></span>
+                      <span class="tutor-priority-kicker" id="tutor-priority-kicker">Next up</span>
+                    </span>
+                    <span class="tutor-priority-title" id="tutor-priority-title"></span>
+                    <span class="tutor-priority-meta" id="tutor-priority-meta"></span>
+                  </span>
+                  <span class="tutor-info-cta tutor-info-cta--priority" id="tutor-priority-cta" aria-hidden="true">
+                    <span id="tutor-priority-cta-label">OPEN GUIDE</span>
+                  </span>
+                </a>
+                <button type="button" id="tutor-priority-dismiss" class="tutor-priority-dismiss" aria-label="Dismiss priority banner" title="Dismiss">&times;</button>
+              </div>
+
+              <button type="button" id="welcome-daily-jump" class="tutor-info-row tutor-info-row--lesson" data-tone="lesson">
+                <span class="tutor-info-copy">
+                  <span class="tutor-info-eyebrow">
+                    <span class="tutor-info-dot" aria-hidden="true"></span>
+                    <span class="tutor-lesson-kicker">Daily lesson</span>
+                  </span>
+                  <span class="tutor-lesson-title">Today’s Daily Lesson</span>
+                  <span id="welcome-daily-jump-sub" class="tutor-lesson-sub">Short morning study topic &amp; reminders — view below</span>
+                </span>
+                <span class="tutor-info-cta tutor-info-cta--lesson" aria-hidden="true">CHECK</span>
+              </button>
+
+              <div id="tutor-info-more" class="tutor-info-more" hidden></div>
+            </section>
+
+            <div class="welcome-card welcome-card--compact" id="tutor-welcome">
               <div class="welcome-header">
-                <img class="welcome-logo" src="icon.svg?v=2" alt="" width="44" height="44">
+                <div class="welcome-brand-group">
+                  <img class="welcome-logo" src="icon.svg?v=5" alt="" width="36" height="36">
+                  <div>
+                    <h1 class="welcome-title">Ask Tutor</h1>
+                    <p class="welcome-program" id="program-badge"></p>
+                  </div>
+                </div>
                 <a class="tutor-history-link" href="#library/tutor">
                   <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
@@ -107,8 +160,6 @@
                   <span>View past doubts</span>
                 </a>
               </div>
-              <h1 class="welcome-title">Ask your study tutor</h1>
-              <p class="welcome-program" id="program-badge"></p>
 
               <div class="lang-row">
                 <label for="lang-select" class="lang-label">Study language</label>
@@ -126,7 +177,7 @@
                   <textarea
                     id="tutor-input"
                     class="composer-input"
-                    rows="3"
+                    rows="2"
                     placeholder="Ask any topic or registration date. Type or speak in simple English, your home language, or both..."
                     autocomplete="off"
                     enterkeyhint="send"
@@ -162,13 +213,7 @@
                   <p id="tutor-voice-status" class="composer-voice-status" role="status"></p>
                 </div>
               </form>
-              <button type="button" id="welcome-daily-jump" class="welcome-daily-jump">
-                <span class="welcome-daily-jump-copy">
-                  <span class="welcome-daily-jump-title">Daily lessons</span>
-                  <span id="welcome-daily-jump-sub" class="welcome-daily-jump-sub">Short morning study topic &amp; reminders — view below</span>
-                </span>
-                <span class="welcome-daily-jump-arrow" aria-hidden="true">↓</span>
-              </button>
+              <div id="tutor-memory-bar" class="tutor-memory-bar" aria-live="polite" hidden></div>
             </div>
 
             <section class="suggested-section" aria-labelledby="suggested-heading">
@@ -460,6 +505,6 @@
     </section>
   </dialog>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

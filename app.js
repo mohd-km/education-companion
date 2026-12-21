@@ -1,4 +1,4 @@
-import { COURSE_DATA } from './course-data.js';
+import { COURSE_DATA, filterActivePriorityItems } from './course-data.js?v=5';
 
 const STORAGE_TASKS = 'edu-companion-tasks-v1';
 const STORAGE_DOUBTS = 'edu-companion-doubts-v1';
@@ -9,6 +9,9 @@ const STORAGE_DELETED_LESSONS = 'edu-companion-deleted-lessons-v1';
 const STORAGE_LESSON_CHATS = 'edu-companion-lesson-chats-v1';
 const STORAGE_CLEARED_NOTIFS = 'edu-companion-cleared-notifs-v1';
 const STORAGE_LANG = 'edu-companion-lang-v1';
+const STORAGE_DISMISSED_PRIORITIES = 'edu-companion-dismissed-priorities-v1';
+const STORAGE_PRIORITY_BASE = 'edu-companion-priority-base-v1';
+const STORAGE_TUTOR_PREFS = 'edu-companion-tutor-prefs-v1';
 
 const isStaticShowcase = window.parent !== window || location.hostname.endsWith('mohammed-km.in');
 
@@ -27,6 +30,11 @@ const state = {
   deletedLessons: new Set(),
   lessonChats: {},
   clearedNotifs: new Set(),
+  dismissedPriorities: new Set(),
+  priorityBaseCreatedMs: Date.now(),
+  activePrimaryPriorityId: null,
+  tutorInfoExpanded: false,
+  tutorPreferences: [],
   readerItem: null,
   readerKind: null,
   readerLessonKey: null,
@@ -75,7 +83,7 @@ async function loadDailyLessonsDatabase() {
     } catch {}
   }
   try {
-    const raw = await fetch('./data/daily-lessons.json');
+    const raw = await fetch('./data/daily-lessons.json?v=5');
     if (raw.ok) {
       const parsed = await raw.json();
       if (typeof parsed.enabled === 'boolean') state.dailyEnabled = parsed.enabled;
@@ -86,6 +94,30 @@ async function loadDailyLessonsDatabase() {
     }
   } catch {}
   state.dailyLessons = [];
+}
+
+async function loadTutorPreferences() {
+  if (!isStaticShowcase) {
+    try {
+      const res = await fetch('/api/tutor-memory');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.preferences)) {
+          state.tutorPreferences = data.preferences;
+          persistTutorPrefs();
+          return;
+        }
+      }
+    } catch {}
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_TUTOR_PREFS) || 'null');
+    if (Array.isArray(saved) && saved.length) {
+      state.tutorPreferences = saved;
+      return;
+    }
+  } catch {}
+  state.tutorPreferences = [...(COURSE_DATA.defaultTutorPreferences || [])];
 }
 
 function getDailyLessons() {
@@ -143,6 +175,19 @@ function loadState() {
     const cleared = JSON.parse(localStorage.getItem(STORAGE_CLEARED_NOTIFS) || '[]');
     if (Array.isArray(cleared)) state.clearedNotifs = new Set(cleared.map(String));
   } catch {}
+  try {
+    const dismissed = JSON.parse(localStorage.getItem(STORAGE_DISMISSED_PRIORITIES) || '[]');
+    if (Array.isArray(dismissed)) state.dismissedPriorities = new Set(dismissed.map(String));
+  } catch {}
+  try {
+    const baseRaw = Number(localStorage.getItem(STORAGE_PRIORITY_BASE));
+    if (Number.isFinite(baseRaw) && baseRaw > 0) {
+      state.priorityBaseCreatedMs = baseRaw;
+    } else {
+      state.priorityBaseCreatedMs = Date.now();
+      localStorage.setItem(STORAGE_PRIORITY_BASE, String(state.priorityBaseCreatedMs));
+    }
+  } catch {}
 }
 
 function persistTasks() { try { localStorage.setItem(STORAGE_TASKS, JSON.stringify([...state.doneTasks])); } catch {} }
@@ -154,6 +199,8 @@ function persistSavedLessons() { try { localStorage.setItem(STORAGE_SAVED_LESSON
 function persistDeletedLessons() { try { localStorage.setItem(STORAGE_DELETED_LESSONS, JSON.stringify([...state.deletedLessons].slice(-100))); } catch {} }
 function persistLessonChats() { try { localStorage.setItem(STORAGE_LESSON_CHATS, JSON.stringify(state.lessonChats)); } catch {} }
 function persistClearedNotifs() { try { localStorage.setItem(STORAGE_CLEARED_NOTIFS, JSON.stringify([...state.clearedNotifs])); } catch {} }
+function persistDismissedPriorities() { try { localStorage.setItem(STORAGE_DISMISSED_PRIORITIES, JSON.stringify([...state.dismissedPriorities])); } catch {} }
+function persistTutorPrefs() { try { localStorage.setItem(STORAGE_TUTOR_PREFS, JSON.stringify(state.tutorPreferences.slice(0, 20))); } catch {} }
 
 function el(id) { return document.getElementById(id); }
 
@@ -215,7 +262,7 @@ function speakText(text, triggerEl, idx = 'reader') {
   synth.speak(utter);
 }
 
-function switchTab(tabName, subtarget) {
+function switchTab(tabName, subtarget, subarg) {
   const normalized = tabName === 'courses' ? 'tasks' : tabName;
   const valid = ['tutor', 'tasks', 'library'].includes(normalized) ? normalized : 'tutor';
   state.tab = valid;
@@ -227,11 +274,17 @@ function switchTab(tabName, subtarget) {
     if (panel) panel.hidden = !active;
   }
   const collapseBtn = el('collapse-all');
-  if (collapseBtn) collapseBtn.hidden = valid === 'tutor';
-  if (valid === 'library' && subtarget === 'lesson') {
+  if (collapseBtn) collapseBtn.hidden = true;
+  if (valid === 'tasks' && subtarget === 'timeline') {
+    renderTimeline();
+    const dlg = el('timeline-dialog');
+    if (dlg && !dlg.open) dlg.showModal();
+  } else if (valid === 'library' && subtarget === 'lesson') {
     openSavedLessonsModal();
   } else if (valid === 'library' && subtarget === 'tutor') {
     openSavedDoubtsModal();
+  } else if (valid === 'library' && subtarget === 'item' && subarg) {
+    openLibraryItemById(subarg);
   }
 }
 
@@ -286,6 +339,32 @@ function matchLocalAnswer(question, attachmentName) {
   };
 }
 
+const CLIENT_PREF_PATTERNS = [
+  /\b(?:remember|note)\s+that\s+i\s+(?:prefer|like|want|need)\s+([^.!?\n]{5,140})/i,
+  /\bi\s+prefer\s+([^.!?\n]{5,140})/i,
+  /\balways\s+(?:explain|answer|use|give|write|include|keep)\s+([^.!?\n]{4,140})/i,
+  /\bplease\s+(?:explain|answer|keep)\s+(?:in|with|using)\s+([^.!?\n]{4,120})/i
+];
+
+function extractClientPreference(text) {
+  const s = String(text || '').trim();
+  for (const re of CLIENT_PREF_PATTERNS) {
+    const m = s.match(re);
+    if (m && m[0].trim().length >= 10) return m[0].trim().slice(0, 200);
+  }
+  return null;
+}
+
+function recordTutorPreferenceLocal(pref) {
+  if (!pref) return;
+  const key = pref.toLowerCase();
+  if (!state.tutorPreferences.some(p => p.toLowerCase() === key)) {
+    state.tutorPreferences = [...state.tutorPreferences, pref].slice(-20);
+    persistTutorPrefs();
+  }
+  renderTutorMemoryBar();
+}
+
 async function askTutor(question) {
   const trimmed = question.trim();
   if (!trimmed && !state.attachedFile) return;
@@ -311,8 +390,18 @@ async function askTutor(question) {
     if (res.ok && res.status !== 204) reply = await res.json();
   } catch {}
 
+  const detectedPref = reply?.learnedPreference || extractClientPreference(userText);
+  if (detectedPref) {
+    recordTutorPreferenceLocal(detectedPref);
+  }
+
   if (!reply || !Array.isArray(reply.answer)) {
     reply = matchLocalAnswer(userText, attachedName);
+    if (detectedPref) {
+      reply.answer = [...reply.answer, `Saved to Tutor memory: "${detectedPref}".`];
+    }
+  } else if (reply.learnedPreference && !reply.answer.some(line => line.includes(reply.learnedPreference))) {
+    reply.answer = [...reply.answer, `Saved to Tutor memory: "${reply.learnedPreference}".`];
   }
 
   state.messages.push({
@@ -648,6 +737,91 @@ function renderDailyLessonPanel() {
   renderSuggestions();
 }
 
+function renderTutorMemoryBar() {
+  const bar = el('tutor-memory-bar');
+  if (!bar) return;
+  const count = state.tutorPreferences.length;
+  if (!count) {
+    bar.hidden = true;
+    return;
+  }
+  const latest = state.tutorPreferences[count - 1];
+  bar.innerHTML = `<strong>Tutor memory (${count}):</strong> ${escapeHtml(latest)}`;
+  bar.hidden = false;
+}
+
+function syncTutorInfoToggle(extraCount) {
+  const toggle = el('tutor-info-toggle');
+  const more = el('tutor-info-more');
+  const label = el('tutor-info-toggle-label');
+  const banner = el('tutor-info-banner');
+  if (!toggle || !more) return;
+  if (!extraCount) {
+    state.tutorInfoExpanded = false;
+    toggle.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    more.hidden = true;
+    banner?.classList.remove('is-expanded');
+    return;
+  }
+  toggle.hidden = false;
+  toggle.setAttribute('aria-expanded', String(state.tutorInfoExpanded));
+  more.hidden = !state.tutorInfoExpanded;
+  banner?.classList.toggle('is-expanded', state.tutorInfoExpanded);
+  if (label) label.textContent = state.tutorInfoExpanded ? 'SHOW LESS' : 'VIEW ALL';
+}
+
+function renderTutorPriorityBanner(nowMs = Date.now()) {
+  const wrap = el('tutor-priority-wrap');
+  const row = el('tutor-priority-banner');
+  const more = el('tutor-info-more');
+  if (!wrap || !row) return;
+
+  const active = filterActivePriorityItems(
+    COURSE_DATA.priorityItems || [],
+    nowMs,
+    state.dismissedPriorities,
+    state.priorityBaseCreatedMs
+  );
+  const [primary, ...extras] = active;
+
+  if (!primary) {
+    state.activePrimaryPriorityId = null;
+    wrap.hidden = true;
+  } else {
+    state.activePrimaryPriorityId = primary.id;
+    row.dataset.tone = primary.tone || 'soon';
+    row.setAttribute('href', primary.href || '#courses');
+    row.setAttribute('aria-label', `${primary.kicker}: ${primary.title}. ${primary.meta}. ${primary.cta}`);
+    const kickerEl = el('tutor-priority-kicker');
+    const titleEl = el('tutor-priority-title');
+    const metaEl = el('tutor-priority-meta');
+    const ctaEl = el('tutor-priority-cta-label');
+    if (kickerEl) kickerEl.textContent = primary.kicker;
+    if (titleEl) titleEl.textContent = primary.title;
+    if (metaEl) metaEl.textContent = primary.meta;
+    if (ctaEl) ctaEl.textContent = primary.cta;
+    wrap.hidden = false;
+  }
+
+  if (more) {
+    more.innerHTML = extras.map(item => `
+      <a class="tutor-info-row tutor-info-row--priority tutor-info-row--extra" data-tone="${escapeHtml(item.tone || 'info')}" href="${escapeHtml(item.href || '#courses')}">
+        <span class="tutor-info-copy">
+          <span class="tutor-info-eyebrow">
+            <span class="tutor-info-dot" aria-hidden="true"></span>
+            <span class="tutor-priority-kicker">${escapeHtml(item.kicker)}</span>
+          </span>
+          <span class="tutor-priority-title">${escapeHtml(item.title)}</span>
+          <span class="tutor-priority-meta">${escapeHtml(item.meta)}</span>
+        </span>
+        <span class="tutor-info-cta tutor-info-cta--priority" aria-hidden="true">${escapeHtml(item.cta)}</span>
+      </a>
+    `).join('');
+  }
+  syncTutorInfoToggle(extras.length);
+}
+
 function renderTutor() {
   const empty = el('tutor-empty');
   const log = el('tutor-messages');
@@ -665,9 +839,18 @@ function renderTutor() {
   if (hasChat) {
     if (form.parentElement !== dock) dock.appendChild(form);
   } else {
-    if (form.parentElement !== welcome) welcome.appendChild(form);
+    const memoryBar = el('tutor-memory-bar');
+    if (form.parentElement !== welcome) {
+      if (memoryBar && memoryBar.parentElement === welcome) {
+        welcome.insertBefore(form, memoryBar);
+      } else {
+        welcome.appendChild(form);
+      }
+    }
   }
 
+  renderTutorPriorityBanner();
+  renderTutorMemoryBar();
   renderDailyLessonPanel();
 
   log.innerHTML = state.messages.map((msg, idx) => {
@@ -725,7 +908,74 @@ function renderTutor() {
   });
 }
 
-function renderTasks() {
+function syncStudyModalLock() {
+  const anyOpen = Boolean(document.querySelector('dialog.study-modal[open]'));
+  document.documentElement.classList.toggle('study-modal-open', anyOpen);
+}
+
+function buildStudyModalCard({ key, title, countText, bodyHtml, onMount }) {
+  const card = document.createElement('div');
+  card.className = 'study-card study-card--modal';
+  card.dataset.section = key;
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'study-card-heading study-modal-trigger';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.innerHTML = `
+    <span class="study-card-title">${escapeHtml(title)}</span>
+    <span class="study-card-end">
+      <span class="study-card-count">${escapeHtml(countText)}</span>
+      <span class="study-chevron" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </span>`;
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'study-modal';
+  dialog.dataset.section = key;
+  dialog.innerHTML = `
+    <div class="study-modal-panel">
+      <div class="study-modal-head">
+        <h2 class="study-modal-title">${escapeHtml(title)}</h2>
+        <button type="button" class="study-modal-close" aria-label="Close ${escapeHtml(title)}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="study-card-content study-modal-body">${bodyHtml}</div>
+    </div>`;
+
+  const closeBtn = dialog.querySelector('.study-modal-close');
+  const body = dialog.querySelector('.study-modal-body');
+
+  const openModal = () => {
+    if (!dialog.open && typeof dialog.showModal === 'function') {
+      dialog.showModal();
+      syncStudyModalLock();
+      body.scrollTop = 0;
+      closeBtn?.focus({ preventScroll: true });
+    }
+  };
+  const closeModal = () => {
+    if (dialog.open) dialog.close();
+  };
+
+  trigger.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  dialog.addEventListener('click', e => {
+    if (e.target === dialog) closeModal();
+  });
+  dialog.addEventListener('close', () => {
+    syncStudyModalLock();
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  });
+
+  if (typeof onMount === 'function') onMount({ card, trigger, dialog, body, closeModal });
+  card.append(trigger, dialog);
+  return card;
+}
+
+function renderTasksProgress() {
   let earnedCredits = 0;
   let totalCredits = 0;
   for (const y of COURSE_DATA.taskYears) {
@@ -745,15 +995,18 @@ function renderTasks() {
     </div>
     <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
   `;
+}
 
+function renderTasks() {
+  renderTasksProgress();
   const container = el('tasks-content');
-  container.innerHTML = COURSE_DATA.taskYears.map((y, idx) => {
+  const cards = COURSE_DATA.taskYears.map(y => {
     const doneCount = y.items.filter(it => state.doneTasks.has(it.id)).length;
-    const rows = y.items.map(it => {
+    const rowsHtml = y.items.map(it => {
       const done = state.doneTasks.has(it.id);
       const st = done ? 'completed' : it.status === 'completed' ? 'pending' : it.status;
       return `
-        <div class="task-row ${done ? 'is-done' : ''}">
+        <div class="task-row ${done ? 'is-done' : ''}" data-row-id="${it.id}">
           <input type="checkbox" class="task-check" data-task-id="${it.id}" ${done ? 'checked' : ''} aria-label="Mark ${escapeHtml(it.title)} done">
           <div class="task-body">
             <div class="task-title-line">
@@ -769,28 +1022,46 @@ function renderTasks() {
           </div>
         </div>`;
     }).join('');
-    return `
-      <details class="study-card" ${idx === 0 ? 'open' : ''}>
-        <summary class="study-card-heading">
-          <span>${escapeHtml(y.title)}</span>
-          <span class="study-card-count">${doneCount}/${y.items.length} done</span>
-        </summary>
-        <div class="study-card-content">${rows}</div>
-      </details>`;
-  }).join('');
 
-  container.querySelectorAll('.task-check').forEach(chk => {
-    chk.addEventListener('change', () => {
-      const id = chk.dataset.taskId;
-      if (chk.checked) state.doneTasks.add(id);
-      else state.doneTasks.delete(id);
-      persistTasks();
-      renderTasks();
+    return buildStudyModalCard({
+      key: y.id,
+      title: y.title,
+      countText: `${doneCount}/${y.items.length} done`,
+      bodyHtml: rowsHtml,
+      onMount: ({ trigger, body, closeModal }) => {
+        body.querySelectorAll('.task-check').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const id = chk.dataset.taskId;
+            if (chk.checked) state.doneTasks.add(id);
+            else state.doneTasks.delete(id);
+            persistTasks();
+            renderTasksProgress();
+            const row = chk.closest('.task-row');
+            const itemMeta = y.items.find(x => x.id === id);
+            const nextStatus = chk.checked ? 'completed' : (itemMeta?.status === 'completed' ? 'pending' : (itemMeta?.status || 'pending'));
+            if (row) {
+              row.classList.toggle('is-done', chk.checked);
+              const pill = row.querySelector('.status-pill');
+              if (pill) {
+                pill.className = `status-pill status-pill--${nextStatus}`;
+                pill.textContent = nextStatus;
+              }
+            }
+            const updatedDone = y.items.filter(it => state.doneTasks.has(it.id)).length;
+            const countEl = trigger.querySelector('.study-card-count');
+            if (countEl) countEl.textContent = `${updatedDone}/${y.items.length} done`;
+          });
+        });
+        body.querySelectorAll('[data-lib-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeModal();
+            openLibraryItemById(btn.dataset.libId);
+          });
+        });
+      }
     });
   });
-  container.querySelectorAll('[data-lib-id]').forEach(btn => {
-    btn.addEventListener('click', () => openLibraryItemById(btn.dataset.libId));
-  });
+  container.replaceChildren(...cards);
 }
 
 function openLibraryItemById(libId) {
@@ -932,35 +1203,38 @@ function renderLibrary(query = '') {
   renderLibraryLessons(q);
 
   const lContainer = el('library-content');
-  lContainer.innerHTML = COURSE_DATA.libraryGroups.map((g, idx) => {
+  const libCards = [];
+  for (const g of COURSE_DATA.libraryGroups) {
     const items = g.items.filter(it =>
       !/^textbook/i.test(it.kind || '') &&
       (!q || it.code.toLowerCase().includes(q) || it.title.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q))
     );
-    if (!items.length) return '';
-    return `
-      <details class="study-card" ${idx === 0 || q ? 'open' : ''}>
-        <summary class="study-card-heading">
-          <span>${escapeHtml(g.title)}</span>
-          <span class="study-card-count">${items.length} files</span>
-        </summary>
-        <div class="study-card-content">
-          ${items.map(it => `
-            <div class="lib-row">
-              <div class="lib-info">
-                <div class="lib-title">${escapeHtml(it.code)} · ${escapeHtml(it.title)}</div>
-                <div class="lib-sub">${escapeHtml(it.kind)}</div>
-              </div>
-              <button type="button" class="btn btn--secondary btn--compact" data-open-lib="${it.id}">Open</button>
-            </div>
-          `).join('')}
+    if (!items.length) continue;
+    const bodyHtml = items.map(it => `
+      <div class="lib-row">
+        <div class="lib-info">
+          <div class="lib-title">${escapeHtml(it.code)} · ${escapeHtml(it.title)}</div>
+          <div class="lib-sub">${escapeHtml(it.kind)}</div>
         </div>
-      </details>`;
-  }).join('');
-
-  lContainer.querySelectorAll('[data-open-lib]').forEach(btn => {
-    btn.addEventListener('click', () => openLibraryItemById(btn.dataset.openLib));
-  });
+        <button type="button" class="btn btn--secondary btn--compact" data-open-lib="${it.id}">Open</button>
+      </div>
+    `).join('');
+    libCards.push(buildStudyModalCard({
+      key: g.id,
+      title: g.title,
+      countText: `${items.length} files`,
+      bodyHtml,
+      onMount: ({ body, closeModal }) => {
+        body.querySelectorAll('[data-open-lib]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeModal();
+            openLibraryItemById(btn.dataset.openLib);
+          });
+        });
+      }
+    }));
+  }
+  lContainer.replaceChildren(...libCards);
 }
 
 function renderTimeline() {
@@ -1104,7 +1378,7 @@ function toggleVoiceInput(target = 'main') {
 
 async function init() {
   loadState();
-  await loadDailyLessonsDatabase();
+  await Promise.all([loadDailyLessonsDatabase(), loadTutorPreferences()]);
 
   el('program-badge').textContent = COURSE_DATA.subtitle;
 
@@ -1122,6 +1396,22 @@ async function init() {
   }
 
   renderSuggestions();
+  el('tutor-info-toggle')?.addEventListener('click', () => {
+    state.tutorInfoExpanded = !state.tutorInfoExpanded;
+    const more = el('tutor-info-more');
+    syncTutorInfoToggle(more ? more.childElementCount : 0);
+  });
+  el('tutor-priority-dismiss')?.addEventListener('click', () => {
+    if (state.activePrimaryPriorityId) {
+      state.dismissedPriorities.add(state.activePrimaryPriorityId);
+      persistDismissedPriorities();
+      renderTutorPriorityBanner();
+    }
+  });
+  setInterval(() => {
+    if (!document.hidden) renderTutorPriorityBanner();
+  }, 60000);
+
   el('welcome-daily-jump')?.addEventListener('click', () => {
     const panel = el('daily-lesson-panel');
     if (!panel) return;
@@ -1139,7 +1429,7 @@ async function init() {
   });
   window.addEventListener('hashchange', () => {
     const parts = location.hash.replace(/^#/, '').split('/');
-    switchTab(parts[0] || 'tutor', parts[1]);
+    switchTab(parts[0] || 'tutor', parts[1], parts[2]);
   });
 
   el('tutor-input').addEventListener('input', syncSendEnabled);
@@ -1252,7 +1542,7 @@ async function init() {
   });
 
   el('collapse-all').addEventListener('click', () => {
-    document.querySelectorAll(`#panel-${state.tab} details[open]`).forEach(d => { d.open = false; });
+    document.querySelectorAll('dialog.study-modal[open]').forEach(d => d.close());
     window.scrollTo(0, 0);
   });
 
@@ -1351,10 +1641,10 @@ async function init() {
   renderNotifications();
 
   const initialHash = location.hash.replace(/^#/, '').split('/');
-  switchTab(initialHash[0] || 'tutor', initialHash[1]);
+  switchTab(initialHash[0] || 'tutor', initialHash[1], initialHash[2]);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});
   }
 }
 
