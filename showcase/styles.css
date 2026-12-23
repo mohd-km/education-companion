@@ -121,3 +121,17 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter'
 .copy-btn { background: rgba(255,255,255,0.14); color: #fff; border: 0; padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .footer-links { margin-top: 20px; font-size: 13px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
 .footer-links a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--border); }
+
+.hero .hero-thesis, .hero .hero-sub, .hero .hero-note { max-width: 880px; }
+.hero .hero-note { font-size: 16px; line-height: 1.6; }
+.surface-card, .tool-card { display: flex; flex-direction: column; min-width: 0; }
+.surface-card .tool-actions, .tool-card .tool-actions {
+  display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 16px;
+}
+.tool-actions a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
+  border: 1px solid #bcc9d8; border-radius: 8px; color: #164884;
+  font: 600 15px/1.4 Inter, sans-serif; text-decoration: none;
+}
+.tool-actions a:first-child { background: #164884; color: white; border-color: #164884; }
+.tool-actions a:hover, .tool-actions a:focus-visible { text-decoration: underline; }
