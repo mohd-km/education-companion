@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "buildCommand": "node scripts/guard-deploy-origin.mjs && npm test && node scripts/build-showcase.mjs",
+  "outputDirectory": ".showcase-output",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    }
+  ]
+}
