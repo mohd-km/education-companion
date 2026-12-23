@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <title>Education Companion | Mohammed KM</title>
-  <meta name="description" content="Open-source phone-first study companion PWA with a compact 3-part bilingual Tutor, auto-expiring What to Do priority banner, openable modal study cards, self-learning preference memory, and searchable Library." />
+  <meta name="description" content="Ask a study question aloud, read an explanation in English and Malayalam, and check course deadlines." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-m2" />
-  <link rel="stylesheet" href="/mkm-typography.css?v=20261223-m2" />
-  <link rel="stylesheet" href="/styles.css?v=20261223-m2" />
+  <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-lg1" />
+  <link rel="stylesheet" href="/mkm-typography.css?v=20261223-lg1" />
+  <link rel="stylesheet" href="/styles.css?v=20261223-lg1" />
 </head>
 <body>
   <header class="mkm-topbar">
@@ -45,12 +45,8 @@
       <div class="container">
         <div class="eyebrow">OPEN-SOURCE EDITION &middot; STUDY TUTOR, TASKS &amp; LIBRARY PWA</div>
         <h1 class="hero-title">Education Companion</h1>
-        <p class="hero-thesis">
-            I built this companion for my mother when she returned to university later in life with basic English. Standard study apps assume fluent academic reading, so I paired plain English with a native language, voice input, and spoken playback.
-          </p>
-        <p class="hero-note">
-            Start with sample lessons and dates, then add your own syllabus, notes and deadlines on your device.
-          </p>
+        <p class="hero-thesis">I built this for my mother when she returned to university. She was learning the subject and reading academic English at the same time. I wanted her to be able to ask a question aloud, read a short explanation in English alongside Malayalam and hear it spoken.</p>
+        <p class="hero-thesis">The tutor can remember how a learner asks to be taught. The course view tracks assignments, exams and registration dates, while the library keeps course notes separate from general lessons. The sample material can be replaced with a learner’s own syllabus.</p>
         <div class="hero-actions">
           <a href="#prototype" class="btn btn-primary">Try the live interactive prototype</a>
         </div>
@@ -62,11 +58,9 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
-            <h2 class="section-title">Explore the full app right inside this frame</h2>
+            <h2 class="section-title">Try a lesson and check a deadline</h2>
           </div>
-          <p class="section-desc">
-            Try the compact 3-part Tutor layout: dismiss or expand the auto-expiring What to Do banner, jump to Today’s Daily Lesson, tell the Tutor how you prefer explanations so it saves to preference memory, or open modal study cards across Courses and Library.
-          </p>
+          <p class="section-desc">Open today’s lesson and ask for shorter explanations. Check the saved preference, then open a course and find the next deadline.</p>
         </div>
 
         <div class="device-stage">
@@ -93,27 +87,25 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">HOW IT WORKS</div>
-            <h2 class="section-title">Calm daily navigation for any degree or course</h2>
+            <h2 class="section-title">How the study companion works</h2>
           </div>
-          <p class="section-desc">
-            Built with plain HTML, CSS, and vanilla ES modules so it opens quickly on any phone with zero framework bloat and works offline out of the box.
-          </p>
+          <p class="section-desc">The sample includes lessons, course notes and deadlines you can replace with your own material.</p>
         </div>
         <div class="beats">
           <div class="beat-card">
             <span class="beat-num">1</span>
-            <h3>Compact Tutor, priority banner &amp; self-learning memory</h3>
-            <p>A 3-part above-the-fold layout pairs an auto-expiring What to Do priority banner with Today’s Daily Lesson and a bilingual Ask Tutor box. Explicit learner preferences auto-save into a delimited block in <code>data/tutor-context.md</code> without touching surrounding notes.</p>
+            <h3>Daily lesson and tutor preferences</h3>
+            <p>An upcoming deadline appears beside the daily lesson and clears when it expires. The tutor saves explicit preferences separately so updating them leaves the learner’s other notes intact.</p>
           </div>
           <div class="beat-card">
             <span class="beat-num">2</span>
-            <h3>Openable modal study cards &amp; timeline</h3>
-            <p>Course years and library folders open as focused in-app modals. Tick off completed assignments or exams inside a modal to watch credit progress update live, or open the Timeline with editable example course dates for exam and registration windows.</p>
+            <h3>Course progress and dates</h3>
+            <p>Mark an assignment complete to see the progress update. Use the timeline to check exam and registration dates.</p>
           </div>
           <div class="beat-card">
             <span class="beat-num">3</span>
-            <h3>Connects with Input Engine &amp; Live Voice Assistant</h3>
-            <p>Drop notes captured with <a href="https://github.com/mohd-km/input-engine" target="_blank" rel="noopener noreferrer">Input Engine</a> into <code>data/notes/</code> or <code>data/daily-lessons.json</code>, and pair <a href="https://github.com/mohd-km/live-voice-assistant" target="_blank" rel="noopener noreferrer">Live Voice Assistant</a> with <code>data/tutor-context.md</code> for hands-free spoken revision backed by versioned cache-busted PWA assets.</p>
+            <h3>Listen to answers</h3>
+            <p>You can listen to answers in the app or connect a separate voice assistant for spoken revision.</p>
           </div>
         </div>
       </div>
@@ -191,7 +183,7 @@
         <div class="cta-box repository-banner">
           <div>
             <h2>Open-Source Repository</h2>
-            <p>Standalone MIT-licensed codebase adapted from the private study app I built for my mother. Zero npm dependencies, zero build step, and easy to customize for any degree.</p>
+            <p>The repository includes sample lessons and instructions for setting up your own courses.</p>
             <div class="clone-row">
               <code id="clone-cmd">git clone https://github.com/mohd-km/education-companion.git</code>
               <button type="button" class="copy-btn" id="copy-btn">Copy</button>
@@ -212,78 +204,9 @@
         setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
       } catch {}
     });
-    (function () {
-      const track = document.getElementById('mkm-secnav-track');
-      const row = track?.closest('.mkm-secnav-inner');
-      const slider = document.getElementById('mkm-secnav-slider');
-      const links = [...document.querySelectorAll('.mkm-secnav-link[href^="#"]')];
-      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-      if (!links.length || !targets.length) return;
-      const moveSlider = el => {
-        if (!track || !slider || !el) return;
-        if (window.innerWidth <= 640) {
-          const visible = row.getBoundingClientRect();
-          const pill = el.getBoundingClientRect();
-          if (pill.left < visible.left || pill.right > visible.right) {
-            row.scrollTo({
-              left: row.scrollLeft + (pill.left + pill.right - visible.left - visible.right) / 2,
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-            });
-          }
-          return;
-        }
 
-        track.classList.add('has-slider');
-        slider.style.width = el.offsetWidth + 'px';
-        slider.style.transform = 'translateX(' + (el.offsetLeft - 4) + 'px)';
-        slider.style.opacity = '1';
-      };
-      const setActive = id => {
-        let activeEl = null;
-        links.forEach(a => {
-          const on = a.getAttribute('href') === '#' + id;
-          a.classList.toggle('is-active', on);
-          if (on) {
-            a.setAttribute('aria-current', 'location');
-            activeEl = a;
-          } else {
-            a.removeAttribute('aria-current');
-          }
-        });
-        if (activeEl) moveSlider(activeEl);
-      };
-      requestAnimationFrame(() => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
-      window.addEventListener('resize', () => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
-
-      const sectionHeader = document.querySelector('.mkm-topbar');
-      const destinations = links.map(link => document.getElementById(link.hash.slice(1)));
-      let highlighted = -1;
-      function followScroll() {
-        const edge = sectionHeader.getBoundingClientRect().bottom + 24;
-        const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-        const index = atEnd ? links.length - 1 : Math.max(0, destinations.findLastIndex(el => el && el.getBoundingClientRect().top <= edge));
-        if (index === highlighted) return;
-        highlighted = index;
-        setActive(destinations[index].id);
-      }
-      window.addEventListener('scroll', followScroll, { passive: true });
-      window.addEventListener('resize', followScroll);
-      window.addEventListener('load', followScroll);
-      followScroll();
-
-    })();
   </script>
 
-    <script>
-      // Let the browser and tab controls follow deep links before clearing the fragment.
-      function clearSectionFragment() {
-        const { hash, pathname, search } = location;
-        if (hash && Array.from(document.querySelectorAll('.mkm-secnav a')).some(a => a.hash === hash)) {
-          history.replaceState(history.state, '', pathname + search);
-        }
-      }
-      window.addEventListener('hashchange', () => requestAnimationFrame(clearSectionFragment));
-      window.addEventListener('load', () => requestAnimationFrame(clearSectionFragment));
-    </script>
+      <script defer src="/section-nav.js?v=20261223-lg1"></script>
 </body>
 </html>
