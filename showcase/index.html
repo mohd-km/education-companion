@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Education Companion | Mohammed KM</title>
+  <meta name="description" content="Open-source phone-first study companion PWA with a compact 3-part bilingual Tutor, auto-expiring What to Do priority banner, openable modal study cards, self-learning preference memory, and searchable Library." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/mkm-topbar.css" />
+  <link rel="stylesheet" href="/mkm-typography.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="mkm-topbar">
+    <div class="mkm-topbar-inner">
+      <div class="mkm-brand">
+        <span class="mkm-brand-mark" aria-hidden="true">
+          <img src="/icon.svg" alt="" width="24" height="24" />
+        </span>
+        <span class="mkm-brand-name">Education Companion</span>
+      </div>
+      <a class="mkm-topbar-projects" href="https://www.mohammed-km.in/projects" aria-label="View all projects">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg>
+        <span>Projects</span>
+      </a>
+    </div>
+    <nav class="mkm-secnav" aria-label="Page sections">
+      <div class="mkm-secnav-inner">
+        <div class="mkm-secnav-track" id="mkm-secnav-track">
+          <span class="mkm-secnav-slider" id="mkm-secnav-slider" aria-hidden="true"></span>
+          <a class="mkm-secnav-link is-active" href="#prototype" aria-current="location">Interactive Prototype</a>
+          <a class="mkm-secnav-link" href="#how-it-works">How It Works</a>
+          <a class="mkm-secnav-link" href="#connected-tools">Connected Tools</a>
+          <a class="mkm-secnav-link" href="#open-source">Open-Source Repository</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">OPEN-SOURCE EDITION &middot; STUDY TUTOR, TASKS &amp; LIBRARY PWA</div>
+        <h1 class="hero-title">Education Companion</h1>
+        <p class="hero-thesis">
+            I built this companion for my mother when she returned to university later in life with basic English. Standard study apps assume fluent academic reading, so I paired plain English with a native language, voice input, and spoken playback.
+          </p>
+        <p class="hero-note">
+          <strong>What this open-source edition covers:</strong> This standalone MIT-licensed edition removes all personal course files and sign-in layers, shipping editable example course dates and sample lessons so any student can drop in their own syllabus, notes, and deadlines locally.
+        </p>
+        <div class="hero-actions">
+          <a href="#prototype" class="btn btn-primary">Try the live interactive prototype</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="prototype" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
+            <h2 class="section-title">Explore the full app right inside this frame</h2>
+          </div>
+          <p class="section-desc">
+            Try the compact 3-part Tutor layout: dismiss or expand the auto-expiring What to Do banner, jump to Today’s Daily Lesson, tell the Tutor how you prefer explanations so it saves to preference memory, or open modal study cards across Courses and Library.
+          </p>
+        </div>
+
+        <div class="device-stage">
+          <div class="device-frame" aria-label="Education Companion interactive mobile prototype">
+            <div class="device-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <div class="window-address">education-companion.local</div>
+              <span>PWA</span>
+            </div>
+            <div class="device-screen">
+              <iframe src="/app/index.html?demo=1&amp;v=6" title="Education Companion interactive prototype" loading="eager"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section section-bordered">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">HOW IT WORKS</div>
+            <h2 class="section-title">Calm daily navigation for any degree or course</h2>
+          </div>
+          <p class="section-desc">
+            Built with plain HTML, CSS, and vanilla ES modules so it opens quickly on any phone with zero framework bloat and works offline out of the box.
+          </p>
+        </div>
+        <div class="beats">
+          <div class="beat-card">
+            <span class="beat-num">1</span>
+            <h3>Compact Tutor, priority banner &amp; self-learning memory</h3>
+            <p>A 3-part above-the-fold layout pairs an auto-expiring What to Do priority banner with Today’s Daily Lesson and a bilingual Ask Tutor box. Explicit learner preferences auto-save into a delimited block in <code>data/tutor-context.md</code> without touching surrounding notes.</p>
+          </div>
+          <div class="beat-card">
+            <span class="beat-num">2</span>
+            <h3>Openable modal study cards &amp; timeline</h3>
+            <p>Course years and library folders open as focused in-app modals. Tick off completed assignments or exams inside a modal to watch credit progress update live, or open the Timeline with editable example course dates for exam and registration windows.</p>
+          </div>
+          <div class="beat-card">
+            <span class="beat-num">3</span>
+            <h3>Connects with Input Engine &amp; Live Voice Assistant</h3>
+            <p>Drop notes captured with <a href="https://github.com/mohd-km/input-engine" target="_blank" rel="noopener noreferrer">Input Engine</a> into <code>data/notes/</code> or <code>data/daily-lessons.json</code>, and pair <a href="https://github.com/mohd-km/live-voice-assistant" target="_blank" rel="noopener noreferrer">Live Voice Assistant</a> with <code>data/tutor-context.md</code> for hands-free spoken revision backed by versioned cache-busted PWA assets.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="connected-tools" class="section section-bordered" aria-labelledby="connected-tools-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">OPEN-SOURCE DIGITAL BRAIN</div>
+            <h2 id="connected-tools-heading" class="section-title">Connected Tools</h2>
+          </div>
+          <p class="section-desc">
+            Education Companion connects with these sibling open-source tools for note capture, spoken revision, and task tracking. Open any tool below to try it.
+          </p>
+        </div>
+
+        <div class="surfaces-grid">
+          <article class="surface-card" style="--card-accent: #047857;">
+            <div>
+              <h3>Input Engine</h3>
+              <p>Captures lecture notes, follow-up questions, and voice dictation straight into local study folders.</p>
+            </div>
+            <div>
+              <a href="https://input.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #0f766e;">
+            <div>
+              <h3>Live Voice Assistant</h3>
+              <p>Pairs with local tutor preferences for hands-free spoken revision, instant barge-in, and clear playback.</p>
+            </div>
+            <div>
+              <a href="https://talk.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #d97706;">
+            <div>
+              <h3>Memory Hub</h3>
+              <p>Tracks exam dates, assignment deadlines, and study follow-ups alongside daily tasks in one dashboard.</p>
+            </div>
+            <div>
+              <a href="https://hub.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+          <article class="surface-card" style="--card-accent: #1e40af;">
+            <div>
+              <h3>Digital Brain Architecture</h3>
+              <p>Interactive overview of how study, memory, voice, and Discord surfaces share the same local-first engines.</p>
+            </div>
+            <div>
+              <a href="https://brain.mohammed-km.in" class="surface-btn">View</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="open-source" class="section section-bordered">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <h2>Run the open-source edition on your machine</h2>
+            <p>Standalone MIT-licensed codebase adapted from the private study app I built for my mother. Zero npm dependencies, zero build step, and easy to customize for any degree.</p>
+            <div class="clone-row">
+              <code id="clone-cmd">git clone https://github.com/mohd-km/education-companion.git</code>
+              <button type="button" class="copy-btn" id="copy-btn">Copy</button>
+            </div>
+          </div>
+          <a href="https://github.com/mohd-km/education-companion" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View Open-Source Code on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('copy-btn').addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(document.getElementById('clone-cmd').textContent);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+      } catch {}
+    });
+    (function () {
+      const track = document.getElementById('mkm-secnav-track');
+      const slider = document.getElementById('mkm-secnav-slider');
+      const links = [...document.querySelectorAll('.mkm-secnav-link[href^="#"]')];
+      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      if (!links.length || !targets.length) return;
+      const moveSlider = el => {
+        if (!track || !slider || !el) return;
+        track.classList.add('has-slider');
+        slider.style.width = el.offsetWidth + 'px';
+        slider.style.transform = 'translateX(' + (el.offsetLeft - 4) + 'px)';
+        slider.style.opacity = '1';
+      };
+      const setActive = id => {
+        let activeEl = null;
+        links.forEach(a => {
+          const on = a.getAttribute('href') === '#' + id;
+          a.classList.toggle('is-active', on);
+          if (on) {
+            a.setAttribute('aria-current', 'location');
+            activeEl = a;
+          } else {
+            a.removeAttribute('aria-current');
+          }
+        });
+        if (activeEl) moveSlider(activeEl);
+      };
+      links.forEach(a => a.addEventListener('click', () => setActive(a.getAttribute('href').slice(1))));
+      requestAnimationFrame(() => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
+      window.addEventListener('resize', () => moveSlider(links.find(a => a.classList.contains('is-active')) || links[0]));
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => {
+          const vis = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          if (vis) setActive(vis.target.id);
+        }, { rootMargin: '-20% 0px -65% 0px', threshold: [0, 0.25, 0.6] });
+        targets.forEach(t => io.observe(t));
+      }
+    })();
+  </script>
+</body>
+</html>
