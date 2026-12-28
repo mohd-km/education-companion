@@ -10,3 +10,4 @@ desktop.ini
 data/lessons-state.json
 .showcase-output/
 .vercel/
+.wrangler/
