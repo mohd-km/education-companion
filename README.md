@@ -73,8 +73,8 @@ npm run setup
 - **Active course, priority banner & timeline:** Edit `course-data.js` (`currentCourse`, `priorityItems`, `taskYears`, `timeline`, `libraryGroups`).
 - **Local study notes:** Drop `.md` or `.txt` files into `data/notes/` so `server.mjs` searches them automatically when you ask a question.
 
+The Tutor starts in English. Set `SECOND_LANGUAGE` to a language code such as `hi` or `pt-BR` to add or select a translation language for live Tutor answers. The course and deadlines in `course-data.js` are starter examples that can be replaced. The bundled lessons only contain their included translations.
+
 ## License
 
 MIT
-
-The Tutor starts in English. Set `SECOND_LANGUAGE` to a language code such as `hi` or `pt-BR` to add or select a translation language for live Tutor answers. The course and deadlines in `course-data.js` are starter examples that can be replaced. The bundled lessons only contain their included translations.
