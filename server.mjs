@@ -304,7 +304,15 @@ export function createAppServer() {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+function realpathOrResolve(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+if (process.argv[1] && realpathOrResolve(process.argv[1]) === realpathOrResolve(fileURLToPath(import.meta.url))) {
   createAppServer().listen(port, '127.0.0.1', () => {
     console.log(`Education Companion running at http://127.0.0.1:${port}`);
   });
