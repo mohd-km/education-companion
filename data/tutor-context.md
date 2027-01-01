@@ -3,7 +3,7 @@ status: active
 summary: "Live tutor context injected into Study Tutor queries and safely auto-updated with learned learner preferences inside the delimited block below."
 ---
 
-# Education Companion — Live Tutor Context
+# Education Companion: Live Tutor Context
 
 Edit this file anytime (`data/tutor-context.md`). The local server reads it automatically on every Tutor request with no restart required.
 

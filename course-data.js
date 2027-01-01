@@ -48,7 +48,7 @@ export const COURSE_DATA = {
         'Think of ice cream sales and sunburns rising together in summer: hot weather causes both, not ice cream.'
       ],
       translations: {
-        ml: 'രണ്ടു കാര്യങ്ങൾ ഒരേ സമയം കൂടുകയോ കുറയുകയോ ചെയ്യുന്നതിനെ Correlation എന്ന് പറയുന്നു.\n\nഒന്ന് മറ്റൊന്നിന് നേരിട്ട് കാരണമാകുന്നതിനെയാണ് Causation എന്ന് പറയുന്നത്. ചൂട് കൂടുമ്പോൾ ഐസ്ക്രീം വിൽപ്പനയും വെയിലേറ്റുള്ള പൊള്ളലും ഒരുമിച്ച് കൂടാറുണ്ട് — ഇവിടെ ചൂടാണ് രണ്ടിനും കാരണം.',
+        ml: 'രണ്ടു കാര്യങ്ങൾ ഒരേ സമയം കൂടുകയോ കുറയുകയോ ചെയ്യുന്നതിനെ Correlation എന്ന് പറയുന്നു.\n\nഒന്ന് മറ്റൊന്നിന് നേരിട്ട് കാരണമാകുന്നതിനെയാണ് Causation എന്ന് പറയുന്നത്. ചൂട് കൂടുമ്പോൾ ഐസ്ക്രീം വിൽപ്പനയും വെയിലേറ്റുള്ള പൊള്ളലും ഒരുമിച്ച് കൂടാറുണ്ട്: ഇവിടെ ചൂടാണ് രണ്ടിനും കാരണം.',
         es: 'Correlación significa que dos cosas cambian juntas. Causalidad significa que una provoca directamente a la otra, sin un tercer factor oculto como el calor en verano.'
       }
     },
