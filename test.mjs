@@ -182,7 +182,7 @@ test('local server serves assets, updates data/daily-lessons.json, and reads/wri
     assert.ok(memAddJson.preferences.includes('Always end answers with a 1-line summary.'));
 
     const updatedFile = fs.readFileSync(ctxFile, 'utf8');
-    assert.ok(updatedFile.includes('# Education Companion — Live Tutor Context'), 'Surrounding context must be preserved');
+    assert.ok(updatedFile.includes('# Education Companion: Live Tutor Context'), 'Surrounding context must be preserved');
     assert.ok(updatedFile.includes('Always end answers with a 1-line summary.'));
 
     const askRes = await fetch(base + '/api/ask', {

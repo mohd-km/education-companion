@@ -717,7 +717,7 @@ function renderDailyLessonPanel() {
   if (jumpSub) {
     jumpSub.textContent = todayLesson?.title
       ? `Today: ${todayLesson.title}`
-      : 'Short morning study topic & reminders — view below';
+      : 'Short morning study topic & reminders, view below';
   }
   if (about) {
     const intro = COURSE_DATA.dailyLessonIntro;
